@@ -185,8 +185,8 @@ func TestHandleCommandExpireSetsExpiration(t *testing.T) {
 	if err != nil || got != want {
 		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
 	}
-	if result := store.TTL("a"); result != -1 {
-		t.Errorf("got %q, want %q", got, want)
+	if ttl := store.TTL("a"); ttl < 59 || ttl > 60 {
+		t.Errorf("TTL(a) = %d, want 59 or 60", ttl)
 	}
 }
 
@@ -239,12 +239,14 @@ func TestHandleCommandExpireRejectsInvalidTime(t *testing.T) {
 	var buf bytes.Buffer
 	store := store.NewStore()
 	store.Set("a", "apple")
-	store.Set("b", "banana")
-	args := []string{"EXPIRE", "abc"}
+	args := []string{"EXPIRE", "a", "abc"}
 	err := handleCommand(&buf, store, args)
 	got := buf.String()
 	want := "-ERR invalid expire time\r\n"
-	if err == nil || got != want {
-		t.Errorf("err %q, want %q", got, want)
+	if err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+	if ttl := store.TTL("a"); ttl != -1 {
+		t.Errorf("TTL(a) = %d, want -1", ttl)
 	}
 }
