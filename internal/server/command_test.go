@@ -175,17 +175,76 @@ func TestHandleCommandTTLRejectsOversizedKey(t *testing.T) {
 }
 
 func TestHandleCommandExpireSetsExpiration(t *testing.T) {
-
+	var buf bytes.Buffer
+	store := store.NewStore()
+	store.Set("a", "apple")
+	args := []string{"EXPIRE", "a", "60"}
+	err := handleCommand(&buf, store, args)
+	got := buf.String()
+	want := ":1\r\n"
+	if err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+	if result := store.TTL("a"); result != -1 {
+		t.Errorf("got %q, want %q", got, want)
+	}
 }
 
 func TestHandleCommandExpireMissingKey(t *testing.T) {
-
+	var buf bytes.Buffer
+	store := store.NewStore()
+	args := []string{"EXPIRE", "missing", "60"}
+	err := handleCommand(&buf, store, args)
+	got := buf.String()
+	want := ":0\r\n"
+	if err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
 }
 
 func TestHandleCommandExpireDeletesImmediately(t *testing.T) {
+	var buf bytes.Buffer
+	store := store.NewStore()
+	store.Set("a", "apple")
+	store.Set("b", "banana")
 
+	args := []string{"EXPIRE", "a", "0"}
+	err := handleCommand(&buf, store, args)
+	got := buf.String()
+	want := ":1\r\n"
+	if err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+
+	get, ok := store.Get("a")
+	if ok || get == "apple" {
+		t.Errorf("ok %t,get %q", ok, get)
+	}
+
+	buf.Reset()
+	args = []string{"EXPIRE", "b", "-1"}
+	err = handleCommand(&buf, store, args)
+	got = buf.String()
+	if err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+
+	get, ok = store.Get("b")
+	if ok || get == "banana" {
+		t.Errorf("ok %t,get %q", ok, get)
+	}
 }
 
 func TestHandleCommandExpireRejectsInvalidTime(t *testing.T) {
-
+	var buf bytes.Buffer
+	store := store.NewStore()
+	store.Set("a", "apple")
+	store.Set("b", "banana")
+	args := []string{"EXPIRE", "abc"}
+	err := handleCommand(&buf, store, args)
+	got := buf.String()
+	want := "-ERR invalid expire time\r\n"
+	if err == nil || got != want {
+		t.Errorf("err %q, want %q", got, want)
+	}
 }

@@ -2,7 +2,10 @@ package server
 
 import (
 	"io"
+	"math"
+	"strconv"
 	"strings"
+	"time"
 
 	"example.com/mini-redis/internal/resp"
 	"example.com/mini-redis/internal/store"
@@ -68,6 +71,43 @@ func handleCommand(w io.Writer, db *store.Store, args []string) error {
 		default:
 			return resp.WriteError(w, "wrong number of arguments")
 		}
+	case "EXPIRE":
+		switch len(args) {
+		case 3:
+			key := args[1]
+			deadline := args[2]
+
+			if len(key) > maxKeyBytes {
+				return resp.WriteError(w, "key or value too large")
+			}
+
+			seconds, err := strconv.ParseInt(deadline, 10, 64)
+			if err != nil {
+				return resp.WriteError(w, "invalid expire time")
+			}
+
+			var duration time.Duration
+
+			if seconds > 0 {
+				if seconds > math.MaxInt64/int64(time.Second) {
+					return resp.WriteError(w, "invalid expire time")
+				}
+
+				duration = time.Duration(seconds) * time.Second
+			}
+
+			ok := db.Expire(key, duration)
+
+			if ok {
+				return resp.WriteInteger(w, 1)
+			} else {
+				return resp.WriteInteger(w, 0)
+			}
+
+		default:
+			return resp.WriteError(w, "wrong number of arguments")
+		}
+
 	default:
 		return resp.WriteError(w, "unknown command")
 	}
