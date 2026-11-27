@@ -1,0 +1,174 @@
+package server
+
+import (
+	"bytes"
+	"strings"
+	"testing"
+
+	"example.com/mini-redis/internal/store"
+)
+
+func TestHandleCommandPing(t *testing.T) {
+	var buf1 bytes.Buffer
+	var buf2 bytes.Buffer
+	var buf3 bytes.Buffer
+
+	args := []string{"PING"}
+	store := store.NewStore()
+	err := handleCommand(&buf1, store, args)
+	get := buf1.String()
+	if err != nil || get != "+PONG\r\n" {
+		t.Errorf("err %q, get %q", err, get)
+	}
+
+	args = []string{"ping", "hello"}
+	err = handleCommand(&buf2, store, args)
+	get = buf2.String()
+	if err != nil || get != "$5\r\nhello\r\n" {
+		t.Errorf("err %q, get %q", err, get)
+	}
+
+	args = []string{"PING", "a", "b"}
+	err = handleCommand(&buf3, store, args)
+	get = buf3.String()
+	if err != nil || get != "-ERR wrong number of arguments\r\n" {
+		t.Errorf("err %q, get %q", err, get)
+	}
+}
+
+func TestHandleCommandSetThenGet(t *testing.T) {
+	var buf bytes.Buffer
+	store := store.NewStore()
+	args := []string{"SET", "name", "alice"}
+	err := handleCommand(&buf, store, args)
+	get := buf.String()
+
+	if err != nil || get != "+OK\r\n" {
+		t.Errorf("err %q, get %q", err, get)
+	}
+
+	buf.Reset()
+	args = []string{"GET", "name"}
+	err = handleCommand(&buf, store, args)
+	get = buf.String()
+	if err != nil || get != "$5\r\nalice\r\n" {
+		t.Errorf("err %q, get %q", err, get)
+	}
+
+}
+
+func TestHandleCommandGetMissingKey(t *testing.T) {
+	var buf bytes.Buffer
+	store := store.NewStore()
+	args := []string{"GET", "missing"}
+	err := handleCommand(&buf, store, args)
+	get := buf.String()
+	if err != nil || get != "$-1\r\n" {
+		t.Errorf("err %q, get %q", err, get)
+	}
+}
+
+func TestHandleCommandDelCountsDeletedKeys(t *testing.T) {
+	var buf bytes.Buffer
+	store := store.NewStore()
+	store.Set("a", "apple")
+	store.Set("b", "banana")
+	args := []string{"DEL", "a", "missing", "a", "b"}
+	err := handleCommand(&buf, store, args)
+	get := buf.String()
+	if err != nil || get != ":2\r\n" {
+		t.Errorf("err %q, get %q", err, get)
+	}
+
+	get, ok := store.Get("a")
+	if ok {
+		t.Errorf("ok %t,get %q", ok, get)
+	}
+
+	get, ok = store.Get("b")
+	if ok {
+		t.Errorf("ok %t,get %q", ok, get)
+	}
+}
+
+func TestHandleCommandDelRequiresKey(t *testing.T) {
+	var buf bytes.Buffer
+	store := store.NewStore()
+	args := []string{"DEL"}
+	err := handleCommand(&buf, store, args)
+	want := "-ERR wrong number of arguments\r\n"
+	if got := buf.String(); err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+}
+
+func TestHandleCommandDelRejectsOversizedKeyWithoutDeleting(t *testing.T) {
+	var buf bytes.Buffer
+	store := store.NewStore()
+	store.Set("a", "apple")
+	const oneKiB = 1 << 10
+	oversizedKey := strings.Repeat("x", oneKiB+1)
+	args := []string{"DEL", "a", oversizedKey}
+	err := handleCommand(&buf, store, args)
+	want := "-ERR key or value too large\r\n"
+	if got := buf.String(); err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+	get, ok := store.Get("a")
+	if !ok || get != "apple" {
+		t.Errorf("ok %t,get %q", ok, get)
+	}
+}
+
+func TestHandleCommandTTLWithoutExpiration(t *testing.T) {
+	var buf bytes.Buffer
+	store := store.NewStore()
+	store.Set("a", "apple")
+	args := []string{"TTL", "a"}
+	err := handleCommand(&buf, store, args)
+	want := ":-1\r\n"
+	if got := buf.String(); err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+}
+
+func TestHandleCommandTTLMissingKey(t *testing.T) {
+	var buf bytes.Buffer
+	store := store.NewStore()
+	args := []string{"TTL", "missing"}
+	err := handleCommand(&buf, store, args)
+	want := ":-2\r\n"
+	if got := buf.String(); err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+}
+
+func TestHandleCommandTTLRequiresOneKey(t *testing.T) {
+	var buf bytes.Buffer
+	store := store.NewStore()
+	args := []string{"TTL"}
+	err := handleCommand(&buf, store, args)
+	want := "-ERR wrong number of arguments\r\n"
+	if got := buf.String(); err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+
+	args = []string{"TTL", "a", "b"}
+	err = handleCommand(&buf, store, args)
+	if got := buf.String(); err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+}
+
+func TestHandleCommandTTLRejectsOversizedKey(t *testing.T) {
+	var buf bytes.Buffer
+	store := store.NewStore()
+	const oneKiB = 1 << 10
+	oversizedKey := strings.Repeat("x", oneKiB+1)
+	args := []string{"TTL", oversizedKey}
+	err := handleCommand(&buf, store, args)
+	want := "-ERR key or value too large\r\n"
+	if got := buf.String(); err != nil || got != want {
+		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
+	}
+}
