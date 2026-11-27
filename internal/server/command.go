@@ -56,7 +56,18 @@ func handleCommand(w io.Writer, db *store.Store, args []string) error {
 		count := db.Del(args[1:]...)
 		return resp.WriteInteger(w, int64(count))
 	case "TTL":
+		switch len(args) {
+		case 2:
+			key := args[1]
 
+			if len(key) > maxKeyBytes {
+				return resp.WriteError(w, "key or value too large")
+			}
+
+			return resp.WriteInteger(w, db.TTL(key))
+		default:
+			return resp.WriteError(w, "wrong number of arguments")
+		}
 	default:
 		return resp.WriteError(w, "unknown command")
 	}

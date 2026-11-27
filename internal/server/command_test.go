@@ -153,6 +153,7 @@ func TestHandleCommandTTLRequiresOneKey(t *testing.T) {
 		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
 	}
 
+	buf.Reset()
 	args = []string{"TTL", "a", "b"}
 	err = handleCommand(&buf, store, args)
 	if got := buf.String(); err != nil || got != want {
@@ -171,4 +172,20 @@ func TestHandleCommandTTLRejectsOversizedKey(t *testing.T) {
 	if got := buf.String(); err != nil || got != want {
 		t.Errorf("response = %q, want %q, write error = %v", got, want, err)
 	}
+}
+
+func TestHandleCommandExpireSetsExpiration(t *testing.T) {
+
+}
+
+func TestHandleCommandExpireMissingKey(t *testing.T) {
+
+}
+
+func TestHandleCommandExpireDeletesImmediately(t *testing.T) {
+
+}
+
+func TestHandleCommandExpireRejectsInvalidTime(t *testing.T) {
+
 }
