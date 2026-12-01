@@ -29,7 +29,7 @@ func TestStoreGetEmptyValue(t *testing.T) {
 	store := NewStore()
 	store.Set("name", "")
 	v, get := store.Get("name")
-	if get || v != "" {
+	if !get || v != "" {
 		t.Errorf("get %t, want %t, value %q", get, false, v)
 	}
 }
