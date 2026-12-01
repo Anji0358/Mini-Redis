@@ -2,8 +2,11 @@ package server
 
 import (
 	"bytes"
+	"io"
+	"net"
 	"strings"
 	"testing"
+	"time"
 
 	"example.com/mini-redis/internal/store"
 )
@@ -248,5 +251,112 @@ func TestHandleCommandExpireRejectsInvalidTime(t *testing.T) {
 	}
 	if ttl := store.TTL("a"); ttl != -1 {
 		t.Errorf("TTL(a) = %d, want -1", ttl)
+	}
+}
+
+// func TestHandleConnectionRespondsToPing(t *testing.T) {
+// 	//1.　通信環境の準備
+// 	server, client := net.Pipe()
+// 	defer client.Close()
+// 	defer server.Close()
+// 	deadline := time.Now().Add(1 * time.Second)
+// 	if err := client.SetDeadline(deadline); err != nil {
+// 		t.Fatalf("failed to set deadline: %v", err)
+// 	}
+// 	if err := server.SetDeadline(deadline); err != nil {
+// 		t.Fatalf("Failed to set deadline: %v", err)
+// 	}
+
+// 	//2 clientからserverへデータを送信
+// 	errCh := make(chan error, 1)
+// 	go func() {
+// 		buf := make([]byte, 5)
+// 		_, err := io.ReadFull(server, buf)
+// 		errCh <- err
+// 		if err != nil {
+// 			return
+// 		}
+// 		str := string(buf)
+
+// 		if str != "hello" {
+// 			errCh <- fmt.Errorf("unexpected request: %q", str)
+// 			return
+// 		}
+
+// 		_, err = io.WriteString(server, "world")
+// 		errCh <- err
+// 	}()
+// 	request := "hello"
+// 	_, err := io.WriteString(client, request)
+// 	if err != nil {
+// 		t.Fatalf("failed to write request: %v", err)
+// 	}
+
+// 	want := "world"
+// 	buf := make([]byte, len(want))
+
+// 	_, err = io.ReadFull(client, buf)
+// 	if err != nil {
+// 		t.Fatalf("failed to read response: %v", err)
+// 	}
+
+// 	got := string(buf)
+// 	if got != want {
+// 		t.Errorf("got %q,want %q", got, want)
+// 	}
+
+// 	gotErr := errCh
+
+// 	if gotErr != nil {
+// 		t.Fatalf("server error: %v", gotErr)
+// 	}
+// }
+
+func TestHandleConnectionRespondsToPing(t *testing.T) {
+	server, client := net.Pipe()
+	defer client.Close()
+	defer server.Close()
+
+	deadline := time.Now().Add(1 * time.Second)
+	if err := client.SetDeadline(deadline); err != nil {
+		t.Fatalf("failed to set deadline: %v", err)
+	}
+	if err := server.SetDeadline(deadline); err != nil {
+		t.Fatalf("Failed to set deadline: %v", err)
+	}
+
+	db := store.NewStore()
+	errCh := make(chan error, 1)
+	go func() {
+		err := handleConnection(server, db)
+		errCh <- err
+		if err != nil {
+			t.Fatalf("err: %v", err)
+		}
+	}()
+
+	request := "*1\r\n$4\r\nPING\r\n"
+	_, err := io.WriteString(client, request)
+	if err != nil {
+		t.Fatalf("failed to write request: %v", err)
+	}
+
+	want := "+PONG\r\n"
+	buf := make([]byte, len(want))
+
+	_, err = io.ReadFull(client, buf)
+	if err != nil {
+		t.Fatalf("failed to read response: %v", err)
+	}
+
+	got := string(buf)
+	if got != want {
+		t.Errorf("got %q,want %q", got, want)
+	}
+
+	gotErr := <-errCh
+
+	if gotErr != nil {
+		t.Fatalf("server error: %v", gotErr)
 	}
 }
