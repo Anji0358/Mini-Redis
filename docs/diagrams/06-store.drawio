@@ -1,0 +1,55 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Store のデータ構造と整合性">
+    <mxGraphModel page="1" pageScale="1" pageWidth="1120" pageHeight="780" background="#ffffff" grid="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" value="Store のデータ構造と整合性" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;fontStyle=1;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="32" y="22" width="1056" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" value="" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#f7f9fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="42" y="100" width="1036" height="515" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" value="store.Store" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;fontStyle=1;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="66" y="112" width="988" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" value="mu   sync.Mutex&#10;両方の map を保護" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="72" y="177" width="460" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" value="now   func() time.Time&#10;通常は time.Now、テストで差し替え" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="588" y="177" width="460" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" value="data   map[string]string&#10;キー → 値（バイト列）" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="72" y="335" width="460" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" value="deadlines   map[string]time.Time&#10;キー → 期限時刻" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="588" y="335" width="460" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" edge="1" source="5" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=0.75;exitY=1;exitPerimeter=0;entryX=0.25;entryY=0;entryPerimeter=0;" edge="1" source="5" target="8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="417" y="301" />
+              <mxPoint x="703" y="301" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" parent="1" value="同じキーの対応例" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;fontStyle=1;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="72" y="456" width="976" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" value="alpha → &quot;A&quot;&#10;beta   → &quot;&quot;" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#ffffff;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="72" y="502" width="460" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" value="alpha → 期限時刻&#10;beta   → 登録なし" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#ffffff;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="588" y="502" width="460" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" value="期限のあるキーだけ deadlines に登録。期限切れの遅延削除では両方から消去。&#10;空の値も有効。data の存在フラグで空値と未存在を区別する。&#10;NewStore は空の map を 2 つ生成する。" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="34" y="638" width="1052" height="110" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

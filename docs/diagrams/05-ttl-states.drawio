@@ -1,0 +1,96 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="キーの有効期限と状態遷移（Store 実装）">
+    <mxGraphModel page="1" pageScale="1" pageWidth="1160" pageHeight="877" background="#ffffff" grid="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" value="キーの有効期限と状態遷移（Store 実装）" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;fontStyle=1;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="32" y="22" width="1096" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" value="未存在&#10;TTL = −2" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="50" y="262" width="230" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" value="期限なし&#10;TTL = −1" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="465" y="262" width="230" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" value="期限内&#10;TTL = 残り秒" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="828" y="262" width="286" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" value="期限切れ・削除待ち&#10;値と期限は残存" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="828" y="528" width="286" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=1;exitY=0.25;exitPerimeter=0;entryX=0;entryY=0.25;entryPerimeter=0;" edge="1" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" value="SET" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="282" y="249" width="181" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=1;exitY=0.25;exitPerimeter=0;entryX=0;entryY=0.25;entryPerimeter=0;" edge="1" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" value="EXPIRE &gt; 0" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="692" y="249" width="139" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="11" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=0;exitY=0.75;exitPerimeter=0;entryX=1;entryY=0.75;entryPerimeter=0;" edge="1" source="5" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" value="SET" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="695" y="302" width="133" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=0;exitY=0.75;exitPerimeter=0;entryX=1;entryY=0.75;entryPerimeter=0;" edge="1" source="4" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" value="削除 *" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="280" y="303" width="185" height="33" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" edge="1" source="5" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" parent="1" value="現在時刻 ≥ 期限" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="693" y="409" width="265" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" value="（時間経過）" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="693" y="452" width="265" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="18" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=0;exitY=0.75;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" edge="1" source="6" target="3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="165" y="603" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="19" parent="1" value="GET / TTL / DEL / EXPIRE で遅延削除" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="235" y="553" width="544" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="20" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=0;exitY=0.25;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;" edge="1" source="6" target="4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="553" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="21" parent="1" value="SET" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="653" y="496" width="123" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="22" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" edge="1" source="5" target="3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="971" y="156" />
+              <mxPoint x="165" y="156" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="23" parent="1" value="削除 *" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="454" y="111" width="250" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="24" parent="1" value="* DEL または EXPIRE ≤ 0（存在するキー）。" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="38" y="669" width="1084" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="25" parent="1" value="期限内の EXPIRE &gt; 0 は期限を更新。TTL は秒未満を切り捨て。&#10;期限切れへの SET は値を上書きし、期限情報を消去。&#10;期限切れを検出した DEL は件数に含めず、EXPIRE は 0 を返す。" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="38" y="731" width="1084" height="108" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

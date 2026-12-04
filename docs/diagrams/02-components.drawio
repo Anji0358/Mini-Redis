@@ -1,0 +1,78 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="パッケージの責務と依存関係">
+    <mxGraphModel page="1" pageScale="1" pageWidth="1120" pageHeight="760" background="#ffffff" grid="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" value="パッケージの責務と依存関係" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;fontStyle=1;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="32" y="22" width="1056" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" value="cmd/mini-redis（未実装）&#10;起動引数・組み立て・シグナル処理" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#fafafa;strokeColor=#8197a5;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1">
+          <mxGeometry x="288" y="90" width="544" height="91" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" value="" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#f7f9fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="159" y="234" width="802" height="224" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" value="internal/server" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;fontStyle=1;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="180" y="239" width="760" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" value="handleConnection&#10;骨組み：Store を受け取る" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#fafafa;strokeColor=#8197a5;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1">
+          <mxGeometry x="186" y="288" width="352" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" value="handleCommand&#10;引数検証・実行・応答選択" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="564" y="288" width="370" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" value="internal/resp&#10;ReadCommand・Write*&#10;RESP2 の解析と符号化" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="74" y="532" width="440" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" value="internal/store&#10;Store・NewStore&#10;値・期限・排他制御" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="606" y="532" width="440" height="114" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitPerimeter=0;" edge="1" source="3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="560" y="234" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;exitX=1;exitY=0.5;exitPerimeter=0;entryX=1;entryY=0.5;entryPerimeter=0;" edge="1" source="3" target="9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1074" y="135.5" />
+              <mxPoint x="1074" y="589" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;exitX=0.25;exitY=1;exitPerimeter=0;entryX=0.25;entryY=0;entryPerimeter=0;" edge="1" source="6" target="8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="274" y="472" />
+              <mxPoint x="184" y="472" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;exitX=1;exitY=0.5;exitPerimeter=0;entryX=0;entryY=0.5;entryPerimeter=0;" edge="1" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=0.25;exitY=1;exitPerimeter=0;entryX=0.75;entryY=0;entryPerimeter=0;" edge="1" source="7" target="8">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="656.5" y="507" />
+              <mxPoint x="404" y="507" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="15" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;exitX=0.75;exitY=1;exitPerimeter=0;entryX=0.75;entryY=0;entryPerimeter=0;" edge="1" source="7" target="9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="841.5" y="481" />
+              <mxPoint x="936" y="481" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" parent="1" value="矢印：参照・呼び出し　　破線：仕様上の依存（未接続）" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="34" y="684" width="1052" height="48" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

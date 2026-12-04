@@ -1,0 +1,138 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="コマンド処理のシーケンス（GET の例）">
+    <mxGraphModel page="1" pageScale="1" pageWidth="1140" pageHeight="1004" background="#ffffff" grid="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" value="コマンド処理のシーケンス（GET の例）" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;fontStyle=1;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="32" y="22" width="1076" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" value="クライアント" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#fafafa;strokeColor=#8197a5;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1">
+          <mxGeometry x="12" y="114" width="216" height="57" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=none;endFill=1;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitPerimeter=0;" edge="1" source="3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="702" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="5" parent="1" value="接続ハンドラ" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#fafafa;strokeColor=#8197a5;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1">
+          <mxGeometry x="237" y="114" width="216" height="57" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=none;endFill=1;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitPerimeter=0;" edge="1" source="5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="345" y="702" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="7" parent="1" value="resp" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="462" y="114" width="216" height="57" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=none;endFill=1;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitPerimeter=0;" edge="1" source="7">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="570" y="702" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9" parent="1" value="コマンド処理" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="687" y="114" width="216" height="57" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=none;endFill=1;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitPerimeter=0;" edge="1" source="9">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="795" y="702" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" parent="1" value="Store" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="912" y="114" width="216" height="57" as="geometry" />
+        </mxCell>
+        <mxCell id="12" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=none;endFill=1;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitPerimeter=0;" edge="1" source="11">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1020" y="702" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="228" as="sourcePoint" />
+            <mxPoint x="345" y="228" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" parent="1" value="RESP2 要求" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;labelBackgroundColor=#ffffff;" vertex="1">
+          <mxGeometry x="124" y="190" width="217" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="15" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="345" y="290" as="sourcePoint" />
+            <mxPoint x="570" y="290" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" parent="1" value="ReadCommand" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;labelBackgroundColor=#ffffff;" vertex="1">
+          <mxGeometry x="349" y="252" width="217" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="17" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="570" y="350" as="sourcePoint" />
+            <mxPoint x="345" y="350" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="18" parent="1" value="[]string" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;labelBackgroundColor=#ffffff;" vertex="1">
+          <mxGeometry x="349" y="312" width="217" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="19" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="345" y="412" as="sourcePoint" />
+            <mxPoint x="795" y="412" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="20" parent="1" value="GET key を渡す" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;labelBackgroundColor=#ffffff;" vertex="1">
+          <mxGeometry x="349" y="374" width="442" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="21" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="795" y="474" as="sourcePoint" />
+            <mxPoint x="1020" y="474" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="22" parent="1" value="Get(key)" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;labelBackgroundColor=#ffffff;" vertex="1">
+          <mxGeometry x="799" y="436" width="217" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="23" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1020" y="536" as="sourcePoint" />
+            <mxPoint x="795" y="536" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="24" parent="1" value="値・存在フラグ" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;labelBackgroundColor=#ffffff;" vertex="1">
+          <mxGeometry x="799" y="498" width="217" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="25" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="795" y="598" as="sourcePoint" />
+            <mxPoint x="570" y="598" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="26" parent="1" value="WriteBulkString" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;labelBackgroundColor=#ffffff;" vertex="1">
+          <mxGeometry x="574" y="560" width="217" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="27" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="570" y="660" as="sourcePoint" />
+            <mxPoint x="120" y="660" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="28" parent="1" value="RESP2 応答（仕様）" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;labelBackgroundColor=#ffffff;" vertex="1">
+          <mxGeometry x="124" y="622" width="442" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="29" parent="1" value="ミス時の応答生成は WriteNullBulkString。" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="34" y="716" width="1072" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="30" parent="1" value="仕様上の接続ループ（破線）" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;fontStyle=1;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="34" y="764" width="1072" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="31" parent="1" value="要求間の EOF → 正常切断　／　途中の EOF・不正要求 → エラー応答後に切断&#10;コマンドエラー → エラー応答後、同じ接続で次の要求を読む" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="34" y="807" width="1072" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="32" parent="1" value="実線：実装済みの呼び出し　　破線：仕様上の TCP フローとライフライン" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="34" y="919" width="1072" height="45" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

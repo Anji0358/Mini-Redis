@@ -1,0 +1,76 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="並行処理と Store の排他制御">
+    <mxGraphModel page="1" pageScale="1" pageWidth="1120" pageHeight="831" background="#ffffff" grid="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" parent="1" value="並行処理と Store の排他制御" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;fontStyle=1;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="32" y="22" width="1056" height="46" as="geometry" />
+        </mxCell>
+        <mxCell id="3" parent="1" value="接続 A（仕様）&#10;同一接続内は受信順" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#fafafa;strokeColor=#8197a5;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1">
+          <mxGeometry x="70" y="118" width="444" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="4" parent="1" value="接続 B（仕様）&#10;接続 A と並行" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#fafafa;strokeColor=#8197a5;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1">
+          <mxGeometry x="606" y="118" width="444" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="5" parent="1" value="A：要求を読む → 引数検証" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#fafafa;strokeColor=#8197a5;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1">
+          <mxGeometry x="70" y="244" width="444" height="71" as="geometry" />
+        </mxCell>
+        <mxCell id="6" parent="1" value="B：要求を読む → 引数検証" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#fafafa;strokeColor=#8197a5;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1">
+          <mxGeometry x="606" y="244" width="444" height="71" as="geometry" />
+        </mxCell>
+        <mxCell id="7" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" edge="1" source="3" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="8" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" edge="1" source="4" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9" parent="1" value="共有 Store の臨界区間（実装済み）&#10;Lock → 値・期限を操作し結果を確定 → Unlock&#10;複数キー DEL は全キーを単一ロックで処理" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#edf5fa;strokeColor=#8197a5;strokeWidth=2;" vertex="1">
+          <mxGeometry x="174" y="381" width="772" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="10" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.25;entryY=0;entryPerimeter=0;" edge="1" source="5" target="9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="292" y="348" />
+              <mxPoint x="367" y="348" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.75;entryY=0;entryPerimeter=0;" edge="1" source="6" target="9">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="828" y="348" />
+              <mxPoint x="753" y="348" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" parent="1" value="A：応答を書き出す" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#fafafa;strokeColor=#8197a5;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1">
+          <mxGeometry x="70" y="585" width="444" height="71" as="geometry" />
+        </mxCell>
+        <mxCell id="13" parent="1" value="B：応答を書き出す" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=center;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;rounded=1;absoluteArcSize=1;arcSize=10;fillColor=#fafafa;strokeColor=#8197a5;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1">
+          <mxGeometry x="606" y="585" width="444" height="71" as="geometry" />
+        </mxCell>
+        <mxCell id="14" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;exitX=0.25;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" edge="1" source="9" target="12">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="367" y="550" />
+              <mxPoint x="292" y="550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="15" parent="1" style="edgeStyle=segmentEdgeStyle;orthogonal=1;rounded=0;strokeWidth=2;strokeColor=#486679;endArrow=block;endFill=1;dashed=1;dashPattern=4 3;exitX=0.75;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" edge="1" source="9" target="13">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="753" y="550" />
+              <mxPoint x="828" y="550" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" parent="1" value="GET・TTL も期限切れ時に削除するため、同じ Mutex を使う。&#10;TCP I/O はロックの外。PING・引数エラーは Store を経由しない。&#10;SET と EXPIRE は別々にロックを取得し、間に他接続の操作が入り得る。" style="fontFamily=Noto Sans CJK JP;fontSize=26;fontColor=#172c3d;align=left;verticalAlign=middle;whiteSpace=wrap;html=0;spacing=0;text;strokeColor=none;fillColor=none;" vertex="1">
+          <mxGeometry x="34" y="700" width="1052" height="104" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
