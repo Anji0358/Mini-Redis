@@ -270,11 +270,7 @@ func TestHandleConnectionRespondsToPing(t *testing.T) {
 	db := store.NewStore()
 	errCh := make(chan error, 1)
 	go func() {
-		err := handleConnection(server, db)
-		errCh <- err
-		if err != nil {
-			t.Fatalf("err: %v", err)
-		}
+		errCh <- handleConnection(server, db)
 	}()
 
 	request := "*1\r\n$4\r\nPING\r\n"
