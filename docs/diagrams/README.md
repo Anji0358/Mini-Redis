@@ -4,10 +4,10 @@
 
 | 図 | 編集用 | 閲覧用 | 確認箇所 |
 | --- | --- | --- | --- |
-| システム構成 | [drawio](01-system.drawio) | [PNG](01-system.png) | [仕様概要](../SPEC.md)、[Linux 運用](../operations.md)、[ロードマップ](../roadmap.md) |
-| コンポーネント | [drawio](02-components.drawio) | [PNG](02-components.png) | [パッケージ設計](../architecture.md)、[server](../../internal/server)、[resp](../../internal/resp)、[store](../../internal/store) |
+| システム構成 | [drawio](01-system.drawio) | [PNG](01-system.png) | [仕様概要](../SPEC.md)、[Linux 運用](../operations.md) |
+| コンポーネント | [drawio](02-components.drawio) | [PNG](02-components.png) | [現行実装の構成](../SPEC.md#現行実装の構成)、[server](../../internal/server)、[resp](../../internal/resp)、[store](../../internal/store) |
 | コマンド処理のシーケンス | [drawio](03-command-sequence.drawio) | [PNG](03-command-sequence.png) | [通信仕様](../protocol.md)、[コマンド仕様](../commands.md)、[コマンド処理](../../internal/server/command.go#L16) |
-| 並行処理・排他制御 | [drawio](04-concurrency.drawio) | [PNG](04-concurrency.png) | [並行処理](../architecture.md#並行処理と有効期限)、[Store 操作](../../internal/store/store.go#L29) |
+| 並行処理・排他制御 | [drawio](04-concurrency.drawio) | [PNG](04-concurrency.png) | [現行実装の構成](../SPEC.md#現行実装の構成)、[Store 操作](../../internal/store/store.go#L29) |
 | TTL の状態遷移 | [drawio](05-ttl-states.drawio) | [PNG](05-ttl-states.png) | [有効期限の仕様](../commands.md#有効期限)、[期限判定](../../internal/store/store.go#L43)、[TTL](../../internal/store/store.go#L88) |
 | Store のデータ構造 | [drawio](06-store.drawio) | [PNG](06-store.png) | [Store の型と初期化](../../internal/store/store.go#L8)、[テスト](../../internal/store/store_test.go) |
 
@@ -17,8 +17,8 @@
 | --- | --- |
 | 実装済みの部品 | RESP2 の要求解析と応答生成、`PING`・`SET`・`GET`・`DEL`・`EXPIRE`・`TTL` のディスパッチ、Store の単一 Mutex と遅延削除。 |
 | v0.1 の未接続部分 | `handleConnection` は骨組み。TCP 待受、接続ごとの受信順処理、プロトコルエラー時の切断、起動エントリーポイント、`-addr`、シグナル終了は仕様に記載されている。接続の処理単位や終了時の同期手段は図では具体化していない。 |
-| 後続の実装項目 | systemd ユニット、ログ、HTTP メトリクス、負荷試験と障害復旧の検証、デモアプリ。[ロードマップ](../roadmap.md)・[観測仕様](../observability.md)・[検証仕様](../validation.md) |
-| 拡張候補 | 保存と期限の一括設定。ロック方式や期限切れ削除方式の変更は比較検証の候補。方式の選択は未確定。[コマンド仕様](../commands.md#有効期限)・[設計](../architecture.md#拡張する際の方針) |
+| 後続の実装項目 | systemd ユニット、ログ、HTTP メトリクス、負荷試験と障害復旧の検証、デモアプリ。[観測仕様](../observability.md)・[検証仕様](../validation.md) |
+| 拡張候補 | 保存と期限の一括設定。実行方式は単一 Executor を採用し、期限切れ削除方式の変更は比較検証の候補とする。[コマンド仕様](../commands.md#有効期限)・[実行モデル設計書](../実行モデル設計書.md)・[負荷・障害検証](../validation.md) |
 | 今回の仕様範囲外 | 永続化、レプリケーション、クラスタリング、認証、TLS、トランザクション、Pub/Sub、追加データ型、RESP3、設定ファイル、容量に応じた削除。[仕様概要](../SPEC.md#対応範囲) |
 
 ## 仕様と実装の差分

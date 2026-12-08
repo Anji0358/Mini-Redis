@@ -109,7 +109,7 @@ Redis は、メモリを主たる保存場所とするデータ構造サーバ�
 
 | Redis の領域 | Mini-Redis で確認したもの | 差・未確認点 |
 | --- | --- | --- |
-| 接続・実行モデル | `internal/server/connection.go` は接続から順に RESP を読み、コマンドを呼ぶ。`docs/architecture.md` は異なる接続を並行処理する方針 | 接続受付・起動処理はこの閲覧範囲にない。Redis 型のイベントループやコマンド全体の直列実行は確認できない |
+| 接続・実行モデル | `internal/server/connection.go` は接続から順に RESP を読み、コマンドを呼ぶ。[実行モデル設計書](実行モデル設計書.md)では接続ごとの並行通信を採用 | 接続受付・起動処理はこの閲覧範囲にない。Redis 型のイベントループやコマンド全体の直列実行は確認できない |
 | RESP | `internal/resp/reader.go`、`writer.go` に RESP2 の一部。`docs/protocol.md` は要求を bulk string 配列に限定 | RESP3 や RESP2 全形式は対象外。読取エラー時の接続への返答は別途検証が必要 |
 | コマンド | `internal/server/command.go` の `switch` に `PING`、`SET`、`GET`、`DEL`、`EXPIRE`、`TTL` | Redis のコマンド表・権限・キー仕様のようなメタデータは未実装。仕様のサイズ制限と実装の一致は未確認 |
 | キースペース・型 | `internal/store/store.go` は `map[string]string` と期限用 `map[string]time.Time` を保持 | String 相当のみ。Redis のオブジェクト型や内部エンコーディングは未実装 |
