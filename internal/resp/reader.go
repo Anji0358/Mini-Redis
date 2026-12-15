@@ -2,6 +2,7 @@ package resp
 
 import (
 	"bufio"
+	"errors"
 	"io"
 	"strconv"
 )
@@ -11,6 +12,10 @@ func ReadCommand(reader *bufio.Reader) ([]string, error) {
 
 	if err != nil {
 		return nil, err
+	}
+
+	if len(arrayHeader) == 0 || arrayHeader[0] != '*' {
+		return nil, errors.New("invalid RESP array prefix")
 	}
 
 	arrayLen, err := strconv.Atoi(arrayHeader[1 : len(arrayHeader)-2])
