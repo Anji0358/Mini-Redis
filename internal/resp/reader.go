@@ -32,7 +32,6 @@ func ReadCommand(reader *bufio.Reader) ([]string, error) {
 	args := make([]string, 0, arrayLen)
 	for i := 0; i < arrayLen; i++ {
 		bulkHeader, err := reader.ReadString('\n') //ヘッダー　ex. $4\r\n
-
 		if err != nil {
 			return nil, err
 		}
@@ -42,9 +41,11 @@ func ReadCommand(reader *bufio.Reader) ([]string, error) {
 		}
 
 		bulkLen, err := strconv.Atoi(bulkHeader[1 : len(bulkHeader)-2])
-
 		if err != nil {
 			return nil, err
+		}
+		if bulkLen < 0 {
+			return nil, errors.New("invalid RESP bulk length")
 		}
 
 		payload := make([]byte, bulkLen) //実際のデータ　ex. PING

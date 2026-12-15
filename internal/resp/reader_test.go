@@ -89,3 +89,23 @@ func TestReadCommandRejectsTruncatedBulkPayload(t *testing.T) {
 		t.Fatalf("ReadCommand() error = %v, want %v", err, io.ErrUnexpectedEOF)
 	}
 }
+
+func TestReadCommandRejectsNullBulkString(t *testing.T) {
+	request := "*1\r\n$-1\r\n"
+	reader := bufio.NewReader(strings.NewReader((request)))
+	_, err := ReadCommand(reader)
+	if err == nil {
+		t.Fatalf("ReadCommand() error = nil, want an error for invalid bulklen")
+	}
+}
+
+func TestReadCommandAcceptsEmptyBulkString(t *testing.T) {
+	request := "*3\r\n$3\r\nSET\r\n$3\r\nkey\r\n$0\r\n\r\n"
+	reader := bufio.NewReader(strings.NewReader(request))
+	got, err := ReadCommand(reader)
+	want := []string{"SET", "key", ""}
+
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("ReadCommand() = %q, %v, want %q, nil", got, err, want)
+	}
+}
