@@ -2,6 +2,8 @@ package resp
 
 import (
 	"bufio"
+	"errors"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -24,5 +26,66 @@ func TestReadCommandRejectsInvalidArrayPrefix(t *testing.T) {
 	_, err := ReadCommand(reader)
 	if err == nil {
 		t.Fatalf("ReadCommand() error = nil, want an error for invalid array prefix")
+	}
+}
+
+func TestReadCommandRejectsNonNumericArrayLength(t *testing.T) {
+	request := "*x\r\n"
+	reader := bufio.NewReader(strings.NewReader((request)))
+	_, err := ReadCommand(reader)
+	if err == nil {
+		t.Fatalf("ReadCommand() error = nil, want an error for invalid array length")
+	}
+}
+
+func TestReadCommandRejectsOutOfRangeArrayLength(t *testing.T) {
+	request := "*0\r\n"
+	reader := bufio.NewReader(strings.NewReader((request)))
+	_, err := ReadCommand(reader)
+	if err == nil {
+		t.Fatalf("ReadCommand() error = nil, want an error for invalid array length")
+	}
+
+	request = "*-1\r\n"
+	reader = bufio.NewReader(strings.NewReader((request)))
+	_, err = ReadCommand(reader)
+	if err == nil {
+		t.Fatalf("ReadCommand() error = nil, want an error for invalid array length")
+	}
+}
+
+func TestReadCommandRejectsInvalidArrayHeaderTerminator(t *testing.T) {
+	request := "*10\n$4\r\nPING\r\n"
+	reader := bufio.NewReader(strings.NewReader((request)))
+	_, err := ReadCommand(reader)
+	if err == nil {
+		t.Fatalf("ReadCommand() error = nil, want an error for invalid array header terminator")
+	}
+}
+
+func TestReadCommandRejectsInvalidBulkPrefix(t *testing.T) {
+	request := "*1\r\n+4\r\nPING\r\n"
+	reader := bufio.NewReader(strings.NewReader((request)))
+	_, err := ReadCommand(reader)
+	if err == nil {
+		t.Fatalf("ReadCommand() error = nil, want an error for invalid bulk prefix")
+	}
+}
+
+func TestReadCommandRejectsInvalidBulkTerminator(t *testing.T) {
+	request := "*1\r\n$4\r\nPINGxx"
+	reader := bufio.NewReader(strings.NewReader((request)))
+	_, err := ReadCommand(reader)
+	if err == nil {
+		t.Fatalf("ReadCommand() error = nil, want an error for invalid bulk string terminator")
+	}
+}
+
+func TestReadCommandRejectsTruncatedBulkPayload(t *testing.T) {
+	request := "*1\r\n$4\r\nPIN"
+	reader := bufio.NewReader(strings.NewReader((request)))
+	_, err := ReadCommand(reader)
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("ReadCommand() error = %v, want %v", err, io.ErrUnexpectedEOF)
 	}
 }
