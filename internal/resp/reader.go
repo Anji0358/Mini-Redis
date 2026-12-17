@@ -10,7 +10,6 @@ import (
 
 func ReadCommand(reader *bufio.Reader) ([]string, error) {
 	arrayHeader, err := reader.ReadString('\n')
-
 	if err != nil {
 		return nil, err
 	}
@@ -38,6 +37,10 @@ func ReadCommand(reader *bufio.Reader) ([]string, error) {
 
 		if len(bulkHeader) == 0 || bulkHeader[0] != '$' {
 			return nil, errors.New("invalid RESP bulk prefix")
+		}
+
+		if !strings.HasSuffix(bulkHeader, "\r\n") {
+			return nil, errors.New("invalid RESP bulk header terminator")
 		}
 
 		bulkLen, err := strconv.Atoi(bulkHeader[1 : len(bulkHeader)-2])

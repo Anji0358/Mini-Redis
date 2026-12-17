@@ -138,3 +138,12 @@ func TestReadCommandPreservesBulkStringBytes(t *testing.T) {
 		t.Fatalf("err = %v, got = %q, want = %q", err, got, want)
 	}
 }
+
+func TestReadCommandRejectsInvalidBulkHeaderTerminator(t *testing.T) {
+	request := "*1\r\n$40\nPING\r\n"
+	reader := bufio.NewReader(strings.NewReader(request))
+	got, err := ReadCommand(reader)
+	if err == nil || got != nil {
+		t.Fatalf("err = %v, got = %q", err, got)
+	}
+}
