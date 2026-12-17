@@ -147,3 +147,30 @@ func TestReadCommandRejectsInvalidBulkHeaderTerminator(t *testing.T) {
 		t.Fatalf("err = %v, got = %q", err, got)
 	}
 }
+
+func TestReadCommandReturnsEOFBeforeRequest(t *testing.T) {
+	request := ""
+	reader := bufio.NewReader(strings.NewReader(request))
+	got, err := ReadCommand(reader)
+	if got != nil || !errors.Is(err, io.EOF) {
+		t.Fatalf("err = %v, got = %q", err, got)
+	}
+}
+
+func TestReadCommandRejectsTruncatedArrayHeader(t *testing.T) {
+	request := "*1\r"
+	reader := bufio.NewReader(strings.NewReader(request))
+	got, err := ReadCommand(reader)
+	if got != nil || !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("err = %v, got = %q", err, got)
+	}
+}
+
+func TestReadCommandRejectsIncompleteCommand(t *testing.T) {
+	request := "*2\r\n$3\r\nGET\r\n"
+	reader := bufio.NewReader(strings.NewReader(request))
+	got, err := ReadCommand(reader)
+	if got != nil || !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatalf("err = %v, got = %q", err, got)
+	}
+}

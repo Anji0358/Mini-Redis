@@ -10,11 +10,15 @@ import (
 
 func ReadCommand(reader *bufio.Reader) ([]string, error) {
 	arrayHeader, err := reader.ReadString('\n')
+	if len(arrayHeader) > 0 && errors.Is(err, io.EOF) {
+		return nil, io.ErrUnexpectedEOF
+	}
+
 	if err != nil {
 		return nil, err
 	}
 
-	if len(arrayHeader) == 0 || arrayHeader[0] != '*' {
+	if arrayHeader[0] != '*' {
 		return nil, errors.New("invalid RESP array prefix")
 	}
 
@@ -31,6 +35,9 @@ func ReadCommand(reader *bufio.Reader) ([]string, error) {
 	args := make([]string, 0, arrayLen)
 	for i := 0; i < arrayLen; i++ {
 		bulkHeader, err := reader.ReadString('\n') //ヘッダー　ex. $4\r\n
+		if errors.Is(err, io.EOF) {
+			return nil, io.ErrUnexpectedEOF
+		}
 		if err != nil {
 			return nil, err
 		}
