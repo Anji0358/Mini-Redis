@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -122,6 +123,17 @@ func TestReadCommandReadsOneRequestAtATime(t *testing.T) {
 
 	got, err = ReadCommand(reader)
 	want = []string{"GET", "key"}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("err = %v, got = %q, want = %q", err, got, want)
+	}
+}
+
+func TestReadCommandPreservesBulkStringBytes(t *testing.T) {
+	value := "a\r\nb\x00c"
+	request := "*3\r\n$3\r\nSET\r\n$3\r\nkey\r\n" + "$" + strconv.Itoa(len(value)) + "\r\n" + value + "\r\n"
+	reader := bufio.NewReader(strings.NewReader(request))
+	got, err := ReadCommand(reader)
+	want := []string{"SET", "key", value}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("err = %v, got = %q, want = %q", err, got, want)
 	}
