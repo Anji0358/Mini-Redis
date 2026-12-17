@@ -109,3 +109,20 @@ func TestReadCommandAcceptsEmptyBulkString(t *testing.T) {
 		t.Fatalf("ReadCommand() = %q, %v, want %q, nil", got, err, want)
 	}
 }
+
+func TestReadCommandReadsOneRequestAtATime(t *testing.T) {
+	pingRequest := "*1\r\n$4\r\nPING\r\n"
+	getRequest := "*2\r\n$3\r\nGET\r\n$3\r\nkey\r\n"
+	reader := bufio.NewReader(strings.NewReader(pingRequest + getRequest))
+	got, err := ReadCommand(reader)
+	want := []string{"PING"}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("err = %v, got = %q, want = %q", err, got, want)
+	}
+
+	got, err = ReadCommand(reader)
+	want = []string{"GET", "key"}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("err = %v, got = %q, want = %q", err, got, want)
+	}
+}
