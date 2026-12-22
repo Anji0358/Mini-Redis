@@ -18,13 +18,38 @@ func TestWriteSimpleString(t *testing.T) {
 }
 
 func TestWriteBulkString(t *testing.T) {
-	request := "hello"
-	var buf bytes.Buffer
-	err := WriteBulkString(&buf, request)
-	want := "$5\r\nhello\r\n"
-	got := buf.String()
-	if got != want || err != nil {
-		t.Errorf("want:%q, got:%q, err:%v", want, got, err)
+	tests := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{name: "Normal", input: "hello", want: "$5\r\nhello\r\n"},
+		{name: "Empty", input: "", want: "$0\r\n\r\n"},
+		{name: "Multibyte", input: "あ", want: "$3\r\nあ\r\n"},
+		{name: "CRLF", input: "a\r\nb", want: "$4\r\na\r\nb\r\n"},
+		{name: "NUL", input: "a\x00b", want: "$3\r\na\x00b\r\n"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			err := WriteBulkString(&buf, tt.input)
+			got := buf.String()
+			if err != nil || got != tt.want {
+				t.Fatalf("err :%v, got :%q, want: %q", err, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestWriteBulkStringReturnsWriteError(t *testing.T) {
+	wantErr := errors.New("write failed")
+	writer := failingWriter{err: wantErr}
+
+	err := WriteBulkString(writer, "PONG")
+
+	if !errors.Is(err, wantErr) {
+		t.Errorf("got error %v, want %v", err, wantErr)
 	}
 }
 

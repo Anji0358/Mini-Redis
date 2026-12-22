@@ -22,11 +22,11 @@ func WriteSimpleString(writer io.Writer, request string) error {
 	return err
 }
 
-func WriteBulkString(buf *bytes.Buffer, request string) error {
+func WriteBulkString(writer io.Writer, request string) error {
 	bulkLen := len(request)
-	args := "$" + strconv.Itoa(bulkLen) + crlf + request + crlf
-	buf.WriteString(args)
-	return nil
+	response := "$" + strconv.Itoa(bulkLen) + crlf + request + crlf
+	_, err := io.WriteString(writer, response)
+	return err
 }
 
 func WriteNullBulkString(buf *bytes.Buffer) error {
