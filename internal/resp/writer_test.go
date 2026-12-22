@@ -36,3 +36,14 @@ func TestWriteNullBulkString(t *testing.T) {
 		t.Errorf("want:%q, got:%q, err:%v", want, got, err)
 	}
 }
+
+func TestWriteInteger(t *testing.T) {
+	var buf bytes.Buffer
+	request := 1
+	err := WriteInteger(&buf, request)
+	want := ":1\r\n"
+	got := buf.String()
+	if got != want || err != nil {
+		t.Errorf("want:%q, got:%q, err:%v", want, got, err)
+	}
+}

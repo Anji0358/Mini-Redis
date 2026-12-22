@@ -27,3 +27,9 @@ func WriteNullBulkString(buf *bytes.Buffer) error {
 	buf.WriteString(args)
 	return nil
 }
+
+func WriteInteger(buf *bytes.Buffer, request int) error {
+	args := ":" + strconv.Itoa(request) + crlf
+	buf.WriteString(args)
+	return nil
+}
