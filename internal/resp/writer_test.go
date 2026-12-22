@@ -58,3 +58,28 @@ func TestWriteError(t *testing.T) {
 		t.Errorf("want:%q, got:%q, err:%v", want, got, err)
 	}
 }
+
+func TestWriteSimpleStringRejectsNewLine(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+	}{
+		{name: "CR", input: "hello\rworld"},
+		{name: "LF", input: "hello\nworld"},
+		{name: "CRLF", input: "hello\r\nworld"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			err := WriteSimpleString(&buf, tt.input)
+			if err == nil {
+				t.Fatal("expected an error, got nil")
+			}
+
+			if buf.Len() != 0 {
+				t.Errorf("expected empty buffer, got %q", buf.String())
+			}
+		})
+	}
+}
