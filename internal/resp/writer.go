@@ -21,3 +21,9 @@ func WriteBulkString(buf *bytes.Buffer, request string) error {
 	buf.WriteString(args)
 	return nil
 }
+
+func WriteNullBulkString(buf *bytes.Buffer) error {
+	args := "$-1" + crlf
+	buf.WriteString(args)
+	return nil
+}
