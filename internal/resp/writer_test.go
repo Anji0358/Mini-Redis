@@ -182,3 +182,39 @@ func TestWriteSimpleStringReturnsWriteError(t *testing.T) {
 		t.Errorf("got error %v, want %v", err, wantErr)
 	}
 }
+
+func TestWriteSequentialResponse(t *testing.T) {
+	var buf bytes.Buffer
+
+	if err := WriteSimpleString(&buf, "PONG"); err != nil {
+		t.Fatalf("WriteSimpleString failed: %v", err)
+	}
+
+	if err := WriteBulkString(&buf, "Alice"); err != nil {
+		t.Fatalf("WriteBulkString failed: %v", err)
+	}
+
+	if err := WriteNullBulkString(&buf); err != nil {
+		t.Fatalf("WriteNullBulkString failed: %v", err)
+	}
+
+	if err := WriteInteger(&buf, 1); err != nil {
+		t.Fatalf("WriteInteger failed: %v", err)
+	}
+
+	if err := WriteError(&buf, "unknown command"); err != nil {
+		t.Fatalf("WriteError failed: %v", err)
+	}
+
+	want := "+PONG\r\n" +
+		"$5\r\nAlice\r\n" +
+		"$-1\r\n" +
+		":1\r\n" +
+		"-ERR unknown command\r\n"
+
+	got := buf.String()
+
+	if got != want {
+		t.Errorf("want: %q, got: %q", want, got)
+	}
+}
