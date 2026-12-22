@@ -3,6 +3,7 @@ package resp
 import (
 	"bytes"
 	"errors"
+	"math"
 	"testing"
 )
 
@@ -64,13 +65,27 @@ func TestWriteNullBulkString(t *testing.T) {
 }
 
 func TestWriteInteger(t *testing.T) {
-	var buf bytes.Buffer
-	request := 1
-	err := WriteInteger(&buf, request)
-	want := ":1\r\n"
-	got := buf.String()
-	if got != want || err != nil {
-		t.Errorf("want:%q, got:%q, err:%v", want, got, err)
+	tests := []struct {
+		name  string
+		input int64
+		want  string
+	}{
+		{name: "Positive", input: 1, want: ":1\r\n"},
+		{name: "Zero", input: 0, want: ":0\r\n"},
+		{name: "Negative", input: -1, want: ":-1\r\n"},
+		{name: "MaxInt64", input: math.MaxInt64, want: ":9223372036854775807\r\n"},
+		{name: "MinInt64", input: math.MinInt64, want: ":-9223372036854775808\r\n"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			err := WriteInteger(&buf, tt.input)
+
+			if got := buf.String(); got != tt.want || err != nil {
+				t.Errorf("want:%q, got:%q, err:%v", tt.want, got, err)
+			}
+		})
 	}
 }
 

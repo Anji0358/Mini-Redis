@@ -35,10 +35,10 @@ func WriteNullBulkString(buf *bytes.Buffer) error {
 	return nil
 }
 
-func WriteInteger(buf *bytes.Buffer, request int) error {
-	args := ":" + strconv.Itoa(request) + crlf
-	buf.WriteString(args)
-	return nil
+func WriteInteger(writer io.Writer, input int64) error {
+	response := ":" + strconv.FormatInt(input, 10) + crlf
+	_, err := io.WriteString(writer, response)
+	return err
 }
 
 func WriteError(buf *bytes.Buffer, errMessage string) error {
