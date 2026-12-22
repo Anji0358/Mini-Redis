@@ -3,6 +3,7 @@ package resp
 import (
 	"bytes"
 	"errors"
+	"io"
 	"strconv"
 	"strings"
 )
@@ -11,14 +12,14 @@ const (
 	crlf = "\r\n"
 )
 
-func WriteSimpleString(buf *bytes.Buffer, request string) error {
+func WriteSimpleString(writer io.Writer, request string) error {
 	if strings.ContainsAny(request, "\r\n") {
 		return errors.New("invalid request")
 	}
 
-	args := "+" + request + crlf
-	buf.WriteString(args)
-	return nil
+	response := "+" + request + crlf
+	_, err := io.WriteString(writer, response)
+	return err
 }
 
 func WriteBulkString(buf *bytes.Buffer, request string) error {

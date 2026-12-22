@@ -2,6 +2,7 @@ package resp
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 )
 
@@ -101,7 +102,7 @@ func TestWriteSimpleStringAcceptsEmptyString(t *testing.T) {
 	}
 }
 
-func TestWriteSimpleStringAcceptSingleCharacter(t *testing.T) {
+func TestWriteSimpleStringAcceptsSingleCharacter(t *testing.T) {
 	tests := []struct {
 		name  string
 		input string
@@ -120,5 +121,24 @@ func TestWriteSimpleStringAcceptSingleCharacter(t *testing.T) {
 				t.Errorf("want:%q, got:%q, err:%v", tt.want, got, err)
 			}
 		})
+	}
+}
+
+func (w failingWriter) Write(p []byte) (int, error) {
+	return 0, w.err
+}
+
+type failingWriter struct {
+	err error
+}
+
+func TestWriteSimpleStringReturnsWriteError(t *testing.T) {
+	wantErr := errors.New("write failed")
+	writer := failingWriter{err: wantErr}
+
+	err := WriteSimpleString(writer, "PONG")
+
+	if !errors.Is(err, wantErr) {
+		t.Errorf("got error %v, want %v", err, wantErr)
 	}
 }
