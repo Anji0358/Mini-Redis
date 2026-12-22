@@ -47,3 +47,14 @@ func TestWriteInteger(t *testing.T) {
 		t.Errorf("want:%q, got:%q, err:%v", want, got, err)
 	}
 }
+
+func TestWriteError(t *testing.T) {
+	var buf bytes.Buffer
+	request := "unknown command"
+	err := WriteError(&buf, request)
+	want := "-ERR unknown command\r\n"
+	got := buf.String()
+	if got != want || err != nil {
+		t.Errorf("want:%q, got:%q, err:%v", want, got, err)
+	}
+}

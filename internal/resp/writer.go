@@ -33,3 +33,9 @@ func WriteInteger(buf *bytes.Buffer, request int) error {
 	buf.WriteString(args)
 	return nil
 }
+
+func WriteError(buf *bytes.Buffer, errMessage string) error {
+	args := "-ERR " + errMessage + crlf
+	buf.WriteString(args)
+	return nil
+}
