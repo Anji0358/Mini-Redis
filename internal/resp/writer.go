@@ -1,6 +1,9 @@
 package resp
 
-import "bytes"
+import (
+	"bytes"
+	"strconv"
+)
 
 const (
 	crlf = "\r\n"
@@ -8,6 +11,13 @@ const (
 
 func WriteSimpleString(buf *bytes.Buffer, request string) error {
 	args := "+" + request + crlf
+	buf.WriteString(args)
+	return nil
+}
+
+func WriteBulkString(buf *bytes.Buffer, request string) error {
+	bulkLen := len(request)
+	args := "$" + strconv.Itoa(bulkLen) + crlf + request + crlf
 	buf.WriteString(args)
 	return nil
 }

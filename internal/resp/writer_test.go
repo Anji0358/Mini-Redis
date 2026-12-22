@@ -15,3 +15,14 @@ func TestWriteSimpleString(t *testing.T) {
 		t.Errorf("want:%q, got:%q, err:%v", want, got, err)
 	}
 }
+
+func TestWriteBulkString(t *testing.T) {
+	request := "hello"
+	var buf bytes.Buffer
+	err := WriteBulkString(&buf, request)
+	want := "$5\r\nhello\r\n"
+	got := buf.String()
+	if got != want || err != nil {
+		t.Errorf("want:%q, got:%q, err:%v", want, got, err)
+	}
+}
