@@ -12,9 +12,7 @@ const (
 )
 
 func WriteSimpleString(buf *bytes.Buffer, request string) error {
-	if strings.ContainsAny(request, "\r\n") ||
-		strings.ContainsAny(request, "\r") ||
-		strings.ContainsAny(request, "\n") {
+	if strings.ContainsAny(request, "\r\n") {
 		return errors.New("invalid request")
 	}
 
