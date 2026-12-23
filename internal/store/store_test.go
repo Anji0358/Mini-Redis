@@ -14,3 +14,12 @@ func TestStoreSetAndGet(t *testing.T) {
 		t.Fatalf("got: %q, want: %q, ok: %v", got, inputValue, ok)
 	}
 }
+
+func TestStoreGetMissingKey(t *testing.T) {
+	store := NewStore()
+	inputKey := "missing"
+	_, ok := store.Get(inputKey)
+	if ok {
+		t.Fatalf("ok: %v", ok)
+	}
+}
