@@ -1,0 +1,14 @@
+# Local configuration, credentials, review history and test artifacts
+config.toml
+*.sqlite*
+*.db
+*.pem
+*.key
+*.tmp
+.env*
+runs/
+__pycache__/
+*.py[cod]
+.venv/
+/.local/
+/data/

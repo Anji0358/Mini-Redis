@@ -36,3 +36,7 @@ go.work.sum
 # personal
 practice/
 .personal/
+
+
+# local
+.local/
