@@ -1,0 +1,7 @@
+# 実際の値は config.toml に記入する。秘密鍵はリポジトリの外に置く。
+repo = "Anji0358/Mini-Redis"
+author_id = 0
+test_pr = 0
+app_id = 0
+bot = "YOUR-APP-SLUG[bot]"
+key_file = "~/.config/mini-redis-review/app.pem"
