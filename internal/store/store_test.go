@@ -36,6 +36,27 @@ func TestStoreGetEmptyValue(t *testing.T) {
 	}
 }
 
+func TestStoreDelete(t *testing.T) {
+	store := NewStore()
+	inputKey := "name"
+	inputValue := "Alice"
+	store.Set(inputKey, inputValue)
+
+	if got, exsists := store.Get(inputKey); got != inputValue || !exsists {
+		t.Fatalf("got: %q, want: %q, ok: %v", got, inputValue, exsists)
+	}
+
+	ok := store.Del(inputKey)
+	if !ok {
+		t.Fatalf("ok :%v", ok)
+	}
+
+	if _, exsists := store.Get(inputKey); exsists {
+		t.Fatalf("exsists: %v ,after delete want:key missing", exsists)
+	}
+
+}
+
 func TestStoreExpire(t *testing.T) {
 	store := NewStore()
 	inputKey := "name"
