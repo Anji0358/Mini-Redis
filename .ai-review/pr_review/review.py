@@ -11,6 +11,8 @@ import sys
 import tomllib
 
 from . import ROOT
+from .output import compose
+from .skills import SKILLS
 from .github_client import GitHub, Rejected, Stop
 from .storage import claim_review, database, mark_rejected, mark_sent, pending, saved_review
 
@@ -111,18 +113,19 @@ def main():
     if sys.argv[1:2] in (["history"], ["options"]):
         return learning_main(sys.argv[1:])
     parser = argparse.ArgumentParser(
-        description=__doc__, epilog="シニアレビューの使い方は review --help で確認してください。")
-    senior = sys.argv[1:2] == ["review"]
+        description=__doc__, epilog="PRレビューの使い方は review --help で確認してください。")
+    is_review = sys.argv[1:2] == ["review"]
     parser.add_argument("target", nargs="?", help="PR番号またはURL")
     mode = parser.add_mutually_exclusive_group()
-    if senior:
+    if is_review:
         parser.prog += " review"
         mode.add_argument("--publish", action="store_true", help="専用Botで投稿（既定はプレビュー）")
         mode.add_argument("--plan", action="store_true", help="入力の構成とハッシュのみ確認")
         parser.add_argument("--sample", choices=("expire", "parens"), help="評価用差分（投稿不可）")
-        parser.add_argument("--again", action="store_true", help="投稿済みPRの変更を再レビュー")
+        parser.add_argument("--again", action="store_true", help="投稿済みPRの修正・行指摘への回答を再確認")
         parser.add_argument("--retry", action="store_true", help="停止した推論を明示的に再依頼")
         parser.add_argument("--intent", default="", help="設計意図")
+        parser.add_argument("--skill", action="append", choices=list(SKILLS), help="専門スキル（複数指定可、省略時は自動選択）")
         parser.add_argument("--focus", default="", help="希望観点")
         parser.add_argument("--doc", action="append", default=[], help="base SHAの関連仕様・テスト")
         parser.add_argument("--expect", help="planで確認した資料のsha256")
@@ -131,27 +134,25 @@ def main():
         mode.add_argument("--pending", action="store_true", help="未完了一覧（ローカルのみ）")
         mode.add_argument("--doctor", action="store_true", help="推論なしでCodexの認証と機能を確認")
         mode.add_argument("--smoke", action="store_true", help="固定した架空差分で1回だけ推論")
-    args = parser.parse_args(sys.argv[2:] if senior else None)
+    args = parser.parse_args(sys.argv[2:] if is_review else None)
     os.umask(0o077)
     with closing(database(ROOT / "data" / "state.sqlite3")) as db:
         from . import workflow
-        if senior and args.sample:
+        if is_review and args.sample:
             from .material import describe, sample
-            if (args.publish or args.target or args.again or args.doc or args.intent or args.focus
+            if (args.publish or args.target or args.again or args.doc or args.intent or args.focus or args.skill
                     or args.expect or args.retry):
                 parser.error("--sample は --plan との併用だけ可能です。")
             data = sample(args.sample)
             print(describe(dict(data, base=data["head"]), []))
             if not args.plan:
                 from .inference import doctor, infer
-                from .integrated import compose
                 print(doctor())
                 result, usage = infer(data)
                 print(json.dumps(compose(data, result), ensure_ascii=False, indent=2), usage)
             return
-        if not senior and (args.doctor or args.smoke):
+        if not is_review and (args.doctor or args.smoke):
             from .inference import doctor, infer
-            from .integrated import compose
             print(doctor(), "ChatGPT認証。保有残高は照会しません。")
             if args.smoke:
                 sample = dict(head="sample", patches={"a.go": "@@ -1 +1 @@\n-f((x))\n+f(x)"},
@@ -159,7 +160,7 @@ def main():
                 result, usage = infer(sample)
                 print(compose(sample, result)[0]["body"], usage)
             return
-        if not senior and args.pending:
+        if not is_review and args.pending:
             workflow.prepare(db)
             for row in db.execute("SELECT revision,status FROM senior_runs WHERE status!='ready'"):
                 print(*row)
@@ -177,7 +178,7 @@ def main():
         checkout = ROOT.parent
         branch = subprocess.run(["git", "branch", "--show-current"], cwd=checkout,
                                 capture_output=True, text=True, check=True).stdout.strip()
-        if senior:
+        if is_review:
             # The OS releases this lock on a crash. Only an explicit retry may reclaim a run.
             with (ROOT / "data" / "review.lock").open("a") as lock:
                 try:

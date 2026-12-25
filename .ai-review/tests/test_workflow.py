@@ -13,13 +13,13 @@ from test_review import CONFIG, Fake
 from pr_review import inference, workflow
 from pr_review.github_client import Rejected, Stop
 from pr_review.material import added_lines, allowed, check_size, safe_text, source
-from pr_review.senior import RANK
-from pr_review.integrated import compose
+from pr_review.skills import RANK
+from pr_review.output import compose
 from pr_review.storage import database, pending
 
 
 def issue(**kwargs):
-    item = dict(path="a.go", line=9, quote="new", reference="", evidence="",
+    item = dict(skill="senior", path="a.go", line=9, quote="new", reference="", evidence="",
                 category=RANK[0], condition="条件", impact="影響", certainty="事実",
                 assumption="前提", question="なぜですか？")
     return item | kwargs
@@ -60,7 +60,7 @@ class API(Fake):
         return comment
 
 
-class TestSenior(unittest.TestCase):
+class TestWorkflow(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -159,9 +159,46 @@ class TestSenior(unittest.TestCase):
         self.assertEqual(self.client.payload["comments"], [])
 
     def test_unknown_thread(self):
-        self.output(answer(replies=[{"thread": "999", "body": "x"}]))
+        self.output(answer(replies=[{"skill": "senior", "thread": "999", "body": "x"}]))
         with self.assertRaises(Stop):
             self.run_pr()
+        self.assertEqual(self.client.calls, 0)
+
+    def test_answer_without_push_is_reviewed_once(self):
+        self.run_pr()
+        self.client.comments.append(dict(id=40, in_reply_to_id=10, user={"id": 1}, body="回答です"))
+        self.output(answer(replies=[dict(skill="senior", thread="10", body="上限はどう決めましたか？")]))
+        self.run_pr(again=True, publish=False)
+        self.run_pr(again=True)
+        self.assertEqual(self.client.comments[-1]["in_reply_to_id"], 10)
+        self.assertIn("回答です", self.model.call_args.args[0]["threads"]["10"]["discussion"][0])
+        self.assertIn("新規指摘", self.model.call_args.args[0]["previous_review"])
+        self.run_pr(again=True)
+        self.assertEqual(self.client.calls, 2)
+        self.client.comments[1]["body"] = "上限も確認しました"
+        self.output(answer())
+        self.run_pr(again=True)
+        self.run_pr(again=True)
+        self.assertEqual(self.model.call_count, 3)
+        self.assertEqual(self.client.calls, 3)
+
+    def test_only_selected_skills_reach_session(self):
+        from pr_review.skills import instructions
+        plan = json.loads(self.run_pr(plan=True, focus="QAとアーキテクト"))
+        self.assertEqual(set(plan["skills"]), {"qa", "architect"})
+        self.model.assert_not_called()
+        self.output(answer(issue(skill="qa")))
+        self.run_pr(skill=["qa", "qa"], focus="ネットワーク")
+        prompt, schema = instructions(self.model.call_args.args[0])
+        self.assertIn("name: pr-review", prompt)
+        self.assertIn("name: qa", prompt)
+        self.assertNotIn("name: systems", prompt)
+        self.assertEqual(schema["properties"]["findings"]["items"]["properties"]["skill"]["enum"], ["qa"])
+        self.assertIn("QA Engineer", self.client.comments[0]["body"])
+
+    def test_unselected_specialty_cannot_publish(self):
+        with self.assertRaises(Stop):
+            self.run_pr(skill=["architect"])
         self.assertEqual(self.client.calls, 0)
 
     def test_replies_after_push(self):
@@ -174,7 +211,7 @@ class TestSenior(unittest.TestCase):
             self.run_pr()
         self.assertEqual(self.client.calls, 1)
         self.output(answer(issue(line=10, quote="second"),
-                           replies=[{"thread": "10", "body": "境界値も確認しましたか？"}]))
+                           replies=[{"skill": "senior", "thread": "10", "body": "境界値も確認しましたか？"}]))
         self.client.files[0].update(patch="@@ -1 +8,3 @@\n context\n+new\n+second", changes=2, additions=2)
         self.run_pr(again=True)
         self.run_pr(again=True)
@@ -188,9 +225,9 @@ class TestSenior(unittest.TestCase):
     def test_legacy_senior_thread_is_available_for_new_review(self):
         self.run_pr()
         self.client.comments[0]["body"] = self.client.comments[0]["body"].replace(
-            "**統合レビュアー｜", "**シニア｜", 1)
+            "**PRレビュー｜Senior Engineer｜", "**シニア｜", 1)
         self.client.pr["head"]["sha"] = "next"
-        self.output(answer(replies=[{"thread": "10", "body": "確認しましたか？"}]))
+        self.output(answer(replies=[{"skill": "senior", "thread": "10", "body": "確認しましたか？"}]))
         self.run_pr(again=True)
         self.assertIn("**シニア｜", self.model.call_args.args[0]["threads"]["10"]["original"])
         self.assertEqual(self.client.comments[-1]["in_reply_to_id"], 10)
@@ -216,7 +253,7 @@ class TestSenior(unittest.TestCase):
     def test_lost_reply(self):
         self.run_pr()
         self.client.pr["head"]["sha"] = "next"
-        self.output(answer(replies=[{"thread": "10", "body": "確認しました"}]))
+        self.output(answer(replies=[{"skill": "senior", "thread": "10", "body": "確認しました"}]))
         reply = self.client.reply
         def interrupted(*args):
             reply(*args)
@@ -323,7 +360,7 @@ class TestSenior(unittest.TestCase):
     def test_one_inference_and_role_per_revision(self):
         self.run_pr(publish=False)
         record = self.db.execute("SELECT role,usage FROM senior_runs").fetchone()
-        self.assertIn("integrated-v1", record[0])
+        self.assertIn("skills-v1", record[0])
         payload = json.loads(self.db.execute("SELECT payload FROM senior_runs").fetchone()[0])
         self.assertIn("重点　正確性とテスト", payload[0]["body"])
         self.assertEqual(json.loads(record[1])["input_tokens"], 20)
@@ -375,7 +412,7 @@ class TestBoundary(unittest.TestCase):
         path = next(k for k in data["patches"] if not k.endswith("_test.go"))
         rows = added_lines(data["patches"][path])
         line = next(n for n, row in rows.items() if "Expire(" in row)
-        review, _ = compose(data, answer(issue(path=path, line=line, quote=rows[line],
+        review, _ = compose(data, answer(issue(skill="qa", path=path, line=line, quote=rows[line],
                                              reference=COMMANDS, evidence=evidence)))
         self.assertEqual(review["comments"][0]["line"], line)
         self.assertIn(COMMANDS, review["comments"][0]["body"])
@@ -398,7 +435,10 @@ assert not any(k in os.environ for k in ("GH_TOKEN", "GITHUB_TOKEN", "OPENAI_API
 assert "--sandbox" in sys.argv and "read-only" in sys.argv
 assert "--ignore-user-config" in sys.argv and "--no-subagents" in sys.argv
 assert sys.argv[-1] == "-"
-assert "fixture-input" in sys.stdin.read()
+request = sys.stdin.read()
+assert "fixture-input" in request
+assert "name: pr-review" in request and "name: systems" in request
+assert "name: qa" not in request and "name: senior" not in request
 assert list(Path.cwd().iterdir()) == [Path("schema.json").resolve()]
 text = json.dumps(dict(scope="問題なし",focus="正確性：差分を確認",findings=[],replies=[]),ensure_ascii=False)
 print(json.dumps({"type":"item.completed","item":{"type":"agent_message","text":text}}))
@@ -408,7 +448,7 @@ print(json.dumps({"type":"turn.completed","usage":{"input_tokens":1,"output_toke
             import os
             with patch.dict(os.environ, dict(PATH=folder+":"+os.environ["PATH"], GH_TOKEN="test",
                                               OPENAI_API_KEY="test")):
-                result, usage = inference.infer({"patches":{"a.go":"fixture-input"}})
+                result, usage = inference.infer({"patches": {"a.go": "fixture-input"}, "skills": ["systems"]})
             self.assertEqual(result["findings"], [])
             self.assertEqual(usage["input_tokens"], 1)
 

@@ -5,9 +5,10 @@ import subprocess
 
 from .github_client import Rejected, Stop
 from .inference import doctor, infer
-from .material import NoReviewFiles, describe, digest, encode, snapshot
+from .material import NoReviewFiles, check_size, describe, digest, encode, history, snapshot
 from .review import select, version
-from .integrated import PROMPT, ROLE_VERSION, SCHEMA, compose
+from .skills import ROLE_VERSION, instructions
+from .output import compose
 from .storage import claim_review, mark_rejected, mark_sent, saved_review
 
 
@@ -73,7 +74,7 @@ def prepare(db):
 
 
 def generate(db, key, data, fingerprint, retry):
-    role = ROLE_VERSION + ":" + digest([PROMPT, SCHEMA])
+    role = ROLE_VERSION + ":" + digest(instructions(data))
     saved = db.execute("SELECT fingerprint,role,status,payload FROM senior_runs WHERE revision=?",
                        (key,)).fetchone()
     if saved and saved[2] == "ready":
@@ -104,6 +105,11 @@ def generate(db, key, data, fingerprint, retry):
     return review, replies
 
 
+def answers(threads):
+    return {uid: bodies for uid, thread in threads.items()
+            if (bodies := [body for who, body in thread["discussion"] if who == "本人"])}
+
+
 def execute(client, config, db, args, branch):
     author = config["author_id"]
     number = select(client, author, args.target, branch)
@@ -113,21 +119,45 @@ def execute(client, config, db, args, branch):
     prefix = f"senior:{client.repo}#{number}:"
     key = prefix + head + ":" + base
     prepare(db)
+    if pr.get("head", {}).get("repo", {}).get("full_name") != client.repo:
+        raise Stop("同じリポジトリのブランチだけを対象にします。")
+    # Follow-ups append a digest without adding a colon (reserved for reply IDs).
+    latest = None
+    if args.again:
+        latest = db.execute("""SELECT revision,threads FROM senior_runs
+            WHERE revision=? OR substr(revision,1,?)=? ORDER BY rowid DESC LIMIT 1""",
+            (key, len(key) + 1, key + "@")).fetchone()
+        if latest:
+            key = latest[0]
     saved = saved_review(db, key)
     if saved and saved[1] == "sent":
         row = db.execute("SELECT payload FROM senior_runs WHERE revision=?", (key,)).fetchone()
         if not row or all((saved_review(db, key + ":" + uid) or (None, ""))[1] == "sent"
                           for uid in json.loads(row[0])[1]):
-            return f"投稿済み Review ID {saved[2]}"
+            if not args.again or not latest:
+                return f"投稿済み Review ID {saved[2]}"
+            discussion = answers(history(client, path, author))
+            previous = answers(json.loads(latest[1] or "{}"))
+            if not any(previous.get(uid) != bodies for uid, bodies in discussion.items()):
+                return f"投稿済み Review ID {saved[2]}。新しい修正・回答はありません。"
+            key = key.split("@")[0] + "@" + digest([key, discussion])
+            if saved_review(db, key):
+                raise Stop("回答の投稿状態が更新されました。再確認してください。")
     previous = db.execute("""SELECT key FROM reviews WHERE substr(key,1,?)=? AND status='sent'
                            AND review_id IS NOT NULL AND key!=?""", (len(prefix), prefix, key))
     prior = any(k.count(":") == 3 for (k,) in previous)
     if prior and not args.again:
         raise Stop("レビュー履歴があります。修正後は --again で再依頼してください。")
     if args.again and not prior:
-        raise Stop("このPRに初回のシニアレビュー記録がありません。")
-    if pr.get("head", {}).get("repo", {}).get("full_name") != client.repo:
-        raise Stop("同じリポジトリのブランチだけを対象にします。")
+        raise Stop("このPRに初回のレビュー記録がありません。")
+
+    prior_body = None
+    if args.again:
+        last = db.execute("""SELECT s.payload FROM senior_runs s JOIN reviews r ON r.key=s.revision
+            WHERE substr(s.revision,1,?)=? AND s.revision!=? AND r.status='sent'
+            ORDER BY s.rowid DESC LIMIT 1""", (len(prefix), prefix, key)).fetchone()
+        if last:
+            prior_body = json.loads(last[0])[0]["body"]
 
     def read_input(current):
         data, omitted = snapshot(client, number, current, args.intent, args.focus, args.doc, args.again)
@@ -138,6 +168,11 @@ def execute(client, config, db, args, branch):
             tag = marker(key + ":" + uid)
             thread["discussion"] = [[who, body] for who, body in thread["discussion"]
                                     if who != "シニア" or tag not in body]
+        if prior_body:
+            data["previous_review"] = prior_body
+        if getattr(args, "skill", None):
+            data["skills"] = list(dict.fromkeys(args.skill))
+        check_size(data)
         return data, omitted
 
     try:

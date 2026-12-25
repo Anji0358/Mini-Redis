@@ -7,8 +7,8 @@ import sys
 import tomllib
 from urllib.parse import urlencode
 
-from pr_review.github_client import Stop
-from pr_review.setup_bot import CONFIG, gh
+from .github_client import Stop
+from .setup_bot import CONFIG, gh
 
 BRANCH = "ai-review/stage-2"
 REF = "refs/heads/" + BRANCH
@@ -119,12 +119,5 @@ def main():
     number, fixed = prepare(config, args.fix)
     print(f"https://github.com/{config['repo']}/pull/{number}", flush=True)
     extra = ["--again"] if fixed else []
-    subprocess.run([sys.executable, str(CONFIG.parent / "review.py"), "review", str(number),
+    subprocess.run([sys.executable, str(CONFIG.parent / "scripts" / "review.py"), "review", str(number),
                     *extra, "--plan"], check=True, timeout=180)
-
-
-if __name__ == "__main__":
-    try:
-        main()
-    except (Stop, KeyError, ValueError, OSError, subprocess.SubprocessError) as error:
-        sys.exit(f"段階2の準備を停止しました。{error}")

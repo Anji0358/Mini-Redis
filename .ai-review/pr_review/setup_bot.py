@@ -187,4 +187,4 @@ def setup():
         print(f"https://github.com/{repo}/pull/{number}")
         save(CONFIG, re.sub(r"(?m)^test_pr *= *0 *$", f"test_pr = {number}", CONFIG.read_text()))
     progress("設定したテスト用PRのプレビューを取得しています。")
-    subprocess.run([sys.executable, str(ROOT / "review.py"), str(tomllib.loads(CONFIG.read_text())["test_pr"])], check=True)
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "review.py"), str(tomllib.loads(CONFIG.read_text())["test_pr"])], check=True)

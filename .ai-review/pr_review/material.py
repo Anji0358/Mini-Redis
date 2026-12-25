@@ -6,6 +6,7 @@ import subprocess
 
 from . import ROOT
 from .github_client import Stop
+from .skills import select_skills
 
 MAX_BYTES = 96_000
 COMMANDS = "docs/仕様/コマンド仕様.md"
@@ -97,7 +98,7 @@ def history(client, path, author):
     comments = list(client.pages(path + "/comments"))
     roots = {c["id"]: c for c in comments if not c.get("in_reply_to_id")
              and (c.get("user") or {}).get("login") == client.bot and c["user"]["type"] == "Bot"
-             and (c["body"] or "").startswith(("**シニア", "**統合レビュアー")) and allowed(c["path"])}
+             and (c["body"] or "").startswith(("**シニア", "**統合レビュアー", "**PRレビュー｜")) and allowed(c["path"])}
     threads = {}
     for uid, root in roots.items():
         discussion = []
@@ -183,7 +184,7 @@ def check_size(data):
 
 def describe(data, omitted):
     return encode(dict(number=data.get("number"), base=data["base"], head=data["head"],
-                       files=list(data["patches"]),
+                       files=list(data["patches"]), skills=select_skills(data),
                        references=list(data["references"]), excluded=omitted,
                        threads=list(data["threads"]), bytes=check_size(data),
                        sha256=digest(data), calls=1))

@@ -9,7 +9,7 @@ import tempfile
 
 from .github_client import Stop
 from .material import encode, check_size
-from .integrated import PROMPT, SCHEMA
+from .skills import instructions
 
 LIMITS = ["--sandbox", "read-only", "--no-subagents", "--ignore-user-config",
           "--ephemeral", "--skip-git-repo-check", "--strict-config",
@@ -77,12 +77,12 @@ def events(stdout):
 
 
 def infer(data):
-    return infer_with(data, PROMPT, SCHEMA)
+    return infer_with(data, *instructions(data))
 
 
 def infer_with(data, prompt, output_schema):
     check_size(data)
-    with tempfile.TemporaryDirectory(prefix="senior-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="pr-review-") as tmp:
         schema = Path(tmp) / "schema.json"
         schema.write_text(encode(output_schema))
         args = ["codex", "exec", *LIMITS, "-c", "sqlite_home=" + json.dumps(tmp),
