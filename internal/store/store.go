@@ -27,7 +27,17 @@ func (s *Store) Get(key string) (string, bool) {
 }
 
 func (s *Store) Expire(key string, seconds int64, now time.Time) bool {
-	item := s.data[key]
+	item, exists := s.data[key]
+
+	if !exists {
+		return false
+	}
+
+	if seconds <= 0 {
+		delete(s.data, key)
+		return true
+	}
+
 	item.expiresAt = now.Add(time.Duration(seconds) * time.Second)
 	s.data[key] = item
 	return true
@@ -36,5 +46,10 @@ func (s *Store) Expire(key string, seconds int64, now time.Time) bool {
 func (s *Store) TTL(key string, now time.Time) int64 {
 	item := s.data[key]
 	remaining := item.expiresAt.Sub(now)
+
+	if int64(remaining) <= 0 {
+		return -2
+	}
+
 	return int64(remaining / time.Second)
 }

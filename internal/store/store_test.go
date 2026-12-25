@@ -49,3 +49,54 @@ func TestStoreExpire(t *testing.T) {
 		t.Fatalf("ok: %v, got: %d", ok, got)
 	}
 }
+
+func TestStoreExpireMissingKey(t *testing.T) {
+	store := NewStore()
+	inputKey := "missing"
+	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	duration := int64(10)
+	ok := store.Expire(inputKey, duration, now)
+
+	if ok {
+		t.Errorf("Expire(%q) = true, want false", inputKey)
+	}
+
+	if _, exsists := store.Get(inputKey); exsists {
+		t.Errorf("Get(%q) after Expire: key exists, want missing", inputKey)
+	}
+}
+
+func TestStoreExpireWithZeroSecondsDeletesKey(t *testing.T) {
+	store := NewStore()
+	inputKey := "name"
+	inputValue := "alice"
+	store.Set(inputKey, inputValue)
+	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	duration := int64(0)
+	ok := store.Expire(inputKey, duration, now)
+	if !ok {
+		t.Errorf("Expire(%q) = true, want true", inputKey)
+	}
+
+	if _, exsists := store.Get(inputKey); exsists {
+		t.Errorf("Get(%q) after Expire: key exists, want missing", inputKey)
+	}
+}
+
+func TestStoreTTLRemovesExpiredKey(t *testing.T) {
+	store := NewStore()
+	inputKey := "name"
+	inputValue := "Alice"
+	store.Set(inputKey, inputValue)
+	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	duration := int64(10)
+	ok := store.Expire(inputKey, duration, now)
+	got := store.TTL(inputKey, now.Add(time.Duration(duration)*time.Second))
+	if !ok || got != -2 {
+		t.Fatalf("ok: %v, got: %d", ok, got)
+	}
+
+	if got, exsits := store.Get(inputKey); got != inputValue || !exsits {
+		t.Errorf("Get(%q) before Expire: key doesn't exist, want %q ", inputKey, inputValue)
+	}
+}
