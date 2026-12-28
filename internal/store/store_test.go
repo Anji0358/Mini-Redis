@@ -105,11 +105,16 @@ func TestStoreExpireWithZeroSecondsDeletesKey(t *testing.T) {
 }
 
 func TestStoreTTLRemovesExpiredKey(t *testing.T) {
-	store := NewStore()
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+	clock := func() time.Time {
+		return now
+	}
+	store := NewStoreWithClock(clock)
 	inputKey := "name"
 	inputValue := "Alice"
 	store.Set(inputKey, inputValue)
-	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+
 	duration := int64(10)
 	ok := store.Expire(inputKey, duration, now)
 	got := store.TTL(inputKey, now.Add(time.Duration(duration)*time.Second))
