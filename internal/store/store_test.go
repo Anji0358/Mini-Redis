@@ -112,7 +112,7 @@ func TestStoreExpire(t *testing.T) {
 
 	duration := int64(10)
 
-	if ok := store.Expire("name", duration, start); !ok {
+	if ok := store.Expire("name", duration); !ok {
 		t.Fatal("Expire failed")
 	}
 
@@ -124,9 +124,8 @@ func TestStoreExpire(t *testing.T) {
 func TestStoreExpireMissingKey(t *testing.T) {
 	store := NewStore()
 	inputKey := "missing"
-	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
 	duration := int64(10)
-	ok := store.Expire(inputKey, duration, now)
+	ok := store.Expire(inputKey, duration)
 
 	if ok {
 		t.Errorf("Expire(%q) = true, want false", inputKey)
@@ -142,9 +141,8 @@ func TestStoreExpireWithZeroSecondsDeletesKey(t *testing.T) {
 	inputKey := "name"
 	inputValue := "alice"
 	store.Set(inputKey, inputValue)
-	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
 	duration := int64(0)
-	ok := store.Expire(inputKey, duration, now)
+	ok := store.Expire(inputKey, duration)
 	if !ok {
 		t.Errorf("Expire(%q) = true, want true", inputKey)
 	}
@@ -166,7 +164,7 @@ func TestStoreTTLRemovesExpiredKey(t *testing.T) {
 	store.Set(inputKey, inputValue)
 
 	duration := int64(10)
-	ok := store.Expire(inputKey, duration, now)
+	ok := store.Expire(inputKey, duration)
 	now = start.Add(time.Duration(duration) * time.Second)
 	got := store.TTL(inputKey)
 
@@ -192,7 +190,7 @@ func TestStoreGetAtExpirationDeadline(t *testing.T) {
 	store := NewStoreWithClock(clock)
 	store.Set("name", "Alice")
 
-	if ok := store.Expire("name", 10, start); !ok {
+	if ok := store.Expire("name", 10); !ok {
 		t.Fatal("Expire failed")
 	}
 
@@ -217,7 +215,7 @@ func TestStoreExpireAtExpirationDeadLine(t *testing.T) {
 	inputValue := "Alice"
 	store.Set(inputKey, inputValue)
 
-	if ok := store.Expire("name", 10, start); !ok {
+	if ok := store.Expire("name", 10); !ok {
 		t.Fatal("Expire failed")
 	}
 
@@ -225,7 +223,7 @@ func TestStoreExpireAtExpirationDeadLine(t *testing.T) {
 
 	duration := int64(5)
 
-	if ok := store.Expire(inputKey, duration, now); ok {
+	if ok := store.Expire(inputKey, duration); ok {
 		t.Fatal("Expire at expiration deadline: false")
 	}
 }
@@ -243,7 +241,7 @@ func TestStoreSetAtExpirationDeadLine(t *testing.T) {
 	inputValue := "Alice"
 	store.Set(inputKey, inputValue)
 
-	if ok := store.Expire("name", 10, start); !ok {
+	if ok := store.Expire("name", 10); !ok {
 		t.Fatal("Expire failed")
 	}
 	now = start.Add(10 * time.Second)
@@ -269,7 +267,7 @@ func TestStoreTTLAtExpirationDeadLine(t *testing.T) {
 	inputValue := "Alice"
 	store.Set(inputKey, inputValue)
 
-	if ok := store.Expire(inputKey, 10, start); !ok {
+	if ok := store.Expire(inputKey, 10); !ok {
 		t.Fatal("Expire failed")
 	}
 
@@ -301,7 +299,7 @@ func TestStoreDelAtExpirationDeadLine(t *testing.T) {
 	store := NewStoreWithClock(clock)
 	store.Set("name", "Alice")
 
-	if ok := store.Expire("name", 10, start); !ok {
+	if ok := store.Expire("name", 10); !ok {
 		t.Fatal("Expire failed")
 	}
 
@@ -355,7 +353,7 @@ func TestStoreSetClearsExpiration(t *testing.T) {
 	store := NewStoreWithClock(clock)
 	store.Set(inputKey, inputVal)
 
-	if ok := store.Expire("name", 10, start); !ok {
+	if ok := store.Expire("name", 10); !ok {
 		t.Fatal("Expire failed")
 	}
 
@@ -364,5 +362,102 @@ func TestStoreSetClearsExpiration(t *testing.T) {
 	expect := -1
 	if got := store.TTL(inputKey); got != int64(expect) {
 		t.Fatalf("got: %d, expect: %d", got, expect)
+	}
+}
+
+func TestStoreTTLWithLessThanOneSecondRemaining(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	store := NewStoreWithClock(func() time.Time {
+		return now
+	})
+	store.Set("name", "Alice")
+
+	if ok := store.Expire("name", 10); !ok {
+		t.Fatal("Expire failed")
+	}
+
+	// 期限まで残り 500 ミリ秒。
+	now = start.Add(9500 * time.Millisecond)
+
+	if got := store.TTL("name"); got != 0 {
+		t.Fatalf("TTL = %d, want 0", got)
+	}
+
+	if got, exists := store.Get("name"); !exists || got != "Alice" {
+		t.Fatalf("Get = %q, exists = %v; want %q, true", got, exists, "Alice")
+	}
+}
+
+func TestStoreDelUsesSameTimeForAllKeys(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	deadline := start.Add(10 * time.Second)
+	clockCalls := 0
+	setup := true
+
+	clock := func() time.Time {
+		if setup {
+			return start
+		}
+		clockCalls++
+		if clockCalls == 1 {
+			return deadline.Add(-time.Nanosecond)
+		}
+		return deadline
+	}
+
+	store := NewStoreWithClock(clock)
+	store.Set("a", "Alice")
+	store.Set("b", "Bob")
+
+	if ok := store.Expire("a", 10); !ok {
+		t.Fatal("Expire(a) failed")
+	}
+	if ok := store.Expire("b", 10); !ok {
+		t.Fatal("Expire(b) failed")
+	}
+
+	setup = false
+	if got := store.Del("a", "b"); got != 2 {
+		t.Fatalf("Del = %d, want 2", got)
+	}
+}
+
+func TestStoreExpireUsesSameTimeForCheckAndDeadline(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+	advanceOnRead := false
+
+	clock := func() time.Time {
+		current := now
+		if advanceOnRead {
+			now = now.Add(time.Second)
+		}
+		return current
+	}
+
+	store := NewStoreWithClock(clock)
+	store.Set("name", "Alice")
+
+	// 開始時刻から 10 秒後を最初の期限にする。
+	if ok := store.Expire("name", 10); !ok {
+		t.Fatal("initial Expire failed")
+	}
+
+	// 期限内の 5 秒後に、期限をさらに 10 秒に更新する。
+	now = start.Add(5 * time.Second)
+	advanceOnRead = true
+
+	if ok := store.Expire("name", 10); !ok {
+		t.Fatal("Expire before deadline failed")
+	}
+
+	// 新しい期限は、Expire が取得した 5 秒後を基準に 15 秒後。
+	advanceOnRead = false
+	now = start.Add(5 * time.Second)
+
+	if got := store.TTL("name"); got != 10 {
+		t.Fatalf("TTL after Expire = %d, want 10", got)
 	}
 }

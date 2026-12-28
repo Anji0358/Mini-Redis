@@ -50,6 +50,8 @@ func (s *Store) Get(key string) (string, bool) {
 func (s *Store) Del(keys ...string) int {
 	counts := 0
 
+	now := s.now()
+
 	for _, key := range keys {
 		item, exsists := s.data[key]
 
@@ -57,7 +59,7 @@ func (s *Store) Del(keys ...string) int {
 			continue
 		}
 
-		if !item.expiresAt.IsZero() && !s.now().Before(item.expiresAt) {
+		if !item.expiresAt.IsZero() && !now.Before(item.expiresAt) {
 			delete(s.data, key)
 			continue
 		}
@@ -69,14 +71,16 @@ func (s *Store) Del(keys ...string) int {
 	return counts
 }
 
-func (s *Store) Expire(key string, seconds int64, now time.Time) bool {
+func (s *Store) Expire(key string, seconds int64) bool {
 	item, exists := s.data[key]
 
 	if !exists {
 		return false
 	}
 
-	if !item.expiresAt.IsZero() && !s.now().Before(item.expiresAt) {
+	now := s.now()
+
+	if !item.expiresAt.IsZero() && !now.Before(item.expiresAt) {
 		delete(s.data, key)
 		return false
 	}
