@@ -4,6 +4,7 @@ import "time"
 
 type Store struct {
 	data map[string]entry
+	now  func() time.Time
 }
 
 type entry struct {
@@ -12,8 +13,13 @@ type entry struct {
 }
 
 func NewStore() *Store {
+	return NewStoreWithClock(time.Now)
+}
+
+func NewStoreWithClock(now func() time.Time) *Store {
 	return &Store{
 		data: make(map[string]entry),
+		now:  now,
 	}
 }
 
@@ -23,6 +29,15 @@ func (s *Store) Set(key string, value string) {
 
 func (s *Store) Get(key string) (string, bool) {
 	item, ok := s.data[key]
+	if !ok {
+		return "", false
+	}
+
+	if !item.expiresAt.IsZero() && !s.now().Before(item.expiresAt) {
+		delete(s.data, key)
+		return "", false
+	}
+
 	return item.value, ok
 }
 

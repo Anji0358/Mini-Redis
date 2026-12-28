@@ -121,3 +121,27 @@ func TestStoreTTLRemovesExpiredKey(t *testing.T) {
 		t.Errorf("Get(%q) before Expire: key doesn't exist, want %q ", inputKey, inputValue)
 	}
 }
+
+func TestStoreGetAtExpirationDeadline(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	// 呼ばれるたびに、その時点の now を返す時計。
+	clock := func() time.Time {
+		return now
+	}
+
+	store := NewStoreWithClock(clock)
+	store.Set("name", "Alice")
+
+	if ok := store.Expire("name", 10, start); !ok {
+		t.Fatal("Expire failed")
+	}
+
+	// 期限設定後、Get が参照する時計を期限ちょうどまで進める。
+	now = start.Add(10 * time.Second)
+
+	if _, exists := store.Get("name"); exists {
+		t.Fatal("Get at expiration deadline: key exists, want missing")
+	}
+}
