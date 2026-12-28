@@ -329,3 +329,40 @@ func TestTTLWithoutExpiration(t *testing.T) {
 		t.Fatalf("exsists: %v, gotVal: %q, want: %q", exsists, gotVal, inputVal)
 	}
 }
+
+func TestStoreDelDuplicateKeys(t *testing.T) {
+	store := NewStore()
+	inputKey := "name"
+	inputVal := "Alice"
+	store.Set(inputKey, inputVal)
+
+	expect := 1
+	if got := store.Del(inputKey, inputKey); got != expect {
+		t.Fatalf("got: %d, expect: %d", got, expect)
+	}
+}
+
+func TestStoreSetClearsExpiration(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	clock := func() time.Time {
+		return now
+	}
+
+	inputKey := "name"
+	inputVal := "Alice"
+	store := NewStoreWithClock(clock)
+	store.Set(inputKey, inputVal)
+
+	if ok := store.Expire("name", 10, start); !ok {
+		t.Fatal("Expire failed")
+	}
+
+	store.Set(inputKey, inputVal)
+
+	expect := -1
+	if got := store.TTL(inputKey); got != int64(expect) {
+		t.Fatalf("got: %d, expect: %d", got, expect)
+	}
+}
