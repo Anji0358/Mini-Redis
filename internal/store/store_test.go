@@ -54,7 +54,19 @@ func TestStoreDelete(t *testing.T) {
 	if _, exsists := store.Get(inputKey); exsists {
 		t.Fatalf("exsists: %v ,after delete want:key missing", exsists)
 	}
+}
 
+func TestStoreDelMissingKey(t *testing.T) {
+	store := NewStore()
+	missingKey := "missing"
+	if got, exsists := store.Get(missingKey); exsists {
+		t.Fatalf("exsists: %v,got: %q", exsists, got)
+	}
+
+	ok := store.Del(missingKey)
+	if ok {
+		t.Fatalf("failed for deleteing")
+	}
 }
 
 func TestStoreExpire(t *testing.T) {

@@ -48,6 +48,10 @@ func (s *Store) Get(key string) (string, bool) {
 }
 
 func (s *Store) Del(key string) bool {
+	if _, exsists := s.data[key]; !exsists {
+		return false
+	}
+
 	delete(s.data, key)
 
 	if _, exsists := s.data[key]; exsists {
