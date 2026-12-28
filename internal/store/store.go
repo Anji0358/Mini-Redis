@@ -95,6 +95,10 @@ func (s *Store) TTL(key string) int64 {
 	item, exists := s.data[key]
 
 	if !exists {
+		return -2
+	}
+
+	if item.expiresAt.IsZero() {
 		return -1
 	}
 

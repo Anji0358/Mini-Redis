@@ -284,7 +284,7 @@ func TestStoreTTLMissingKey(t *testing.T) {
 	store := NewStore()
 	missingKey := "missing"
 	got := store.TTL(missingKey)
-	expect := -1
+	expect := -2
 	if got != int64(expect) {
 		t.Fatalf("got: %d, expect: %d", got, expect)
 	}
@@ -309,5 +309,23 @@ func TestStoreDelAtExpirationDeadLine(t *testing.T) {
 
 	if got := store.Del("name"); got != 0 {
 		t.Fatalf("Del at expiration deadline = %d, want 0", got)
+	}
+}
+
+func TestTTLWithoutExpiration(t *testing.T) {
+	store := NewStore()
+	inputKey := "name"
+	inputVal := "Alice"
+	store.Set(inputKey, inputVal)
+
+	expect := -1
+	got := store.TTL(inputKey)
+	if got != int64(expect) {
+		t.Fatalf("got: %d, expect: %d", got, expect)
+	}
+
+	gotVal, exsists := store.Get(inputKey)
+	if gotVal != inputVal || !exsists {
+		t.Fatalf("exsists: %v, gotVal: %q, want: %q", exsists, gotVal, inputVal)
 	}
 }
