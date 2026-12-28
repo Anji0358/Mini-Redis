@@ -51,7 +51,14 @@ func (s *Store) Del(keys ...string) int {
 	counts := 0
 
 	for _, key := range keys {
-		if _, exsists := s.data[key]; !exsists {
+		item, exsists := s.data[key]
+
+		if !exsists {
+			continue
+		}
+
+		if !item.expiresAt.IsZero() && !s.now().Before(item.expiresAt) {
+			delete(s.data, key)
 			continue
 		}
 
@@ -66,6 +73,11 @@ func (s *Store) Expire(key string, seconds int64, now time.Time) bool {
 	item, exists := s.data[key]
 
 	if !exists {
+		return false
+	}
+
+	if !item.expiresAt.IsZero() && !s.now().Before(item.expiresAt) {
+		delete(s.data, key)
 		return false
 	}
 

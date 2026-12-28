@@ -225,7 +225,7 @@ func TestStoreExpireAtExpirationDeadLine(t *testing.T) {
 
 	duration := int64(5)
 
-	if ok := store.Expire(inputKey, duration, now); !ok {
+	if ok := store.Expire(inputKey, duration, now); ok {
 		t.Fatal("Expire at expiration deadline: false")
 	}
 }
@@ -277,5 +277,37 @@ func TestStoreTTLAtExpirationDeadLine(t *testing.T) {
 
 	if got := store.TTL(inputKey); got != -2 {
 		t.Fatalf("got: %d", got)
+	}
+}
+
+func TestStoreTTLMissingKey(t *testing.T) {
+	store := NewStore()
+	missingKey := "missing"
+	got := store.TTL(missingKey)
+	expect := -1
+	if got != int64(expect) {
+		t.Fatalf("got: %d, expect: %d", got, expect)
+	}
+}
+
+func TestStoreDelAtExpirationDeadLine(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	clock := func() time.Time {
+		return now
+	}
+
+	store := NewStoreWithClock(clock)
+	store.Set("name", "Alice")
+
+	if ok := store.Expire("name", 10, start); !ok {
+		t.Fatal("Expire failed")
+	}
+
+	now = start.Add(10 * time.Second)
+
+	if got := store.Del("name"); got != 0 {
+		t.Fatalf("Del at expiration deadline = %d, want 0", got)
 	}
 }
