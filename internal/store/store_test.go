@@ -46,8 +46,9 @@ func TestStoreDelete(t *testing.T) {
 		t.Fatalf("got: %q, want: %q, ok: %v", got, inputValue, exsists)
 	}
 
+	expect := 1
 	ok := store.Del(inputKey)
-	if !ok {
+	if ok != expect {
 		t.Fatalf("ok :%v", ok)
 	}
 
@@ -63,9 +64,36 @@ func TestStoreDelMissingKey(t *testing.T) {
 		t.Fatalf("exsists: %v,got: %q", exsists, got)
 	}
 
+	expect := 0
 	ok := store.Del(missingKey)
-	if ok {
+	if ok != expect {
 		t.Fatalf("failed for deleteing")
+	}
+}
+
+func TestStoreDelMultipleKeys(t *testing.T) {
+	store := NewStore()
+	inputKey1 := "a"
+	inputValue1 := "Alice"
+	store.Set(inputKey1, inputValue1)
+
+	inputKey2 := "b"
+	inputValue2 := "Bob"
+	store.Set(inputKey2, inputValue2)
+
+	expect := 2
+	got := store.Del(inputKey1, inputKey2)
+
+	if got != expect {
+		t.Fatalf("got: %d", got)
+	}
+
+	if gotValue, exsists := store.Get(inputKey1); exsists {
+		t.Fatalf("got: %q,want: %q, exsists: %v", gotValue, inputValue1, exsists)
+	}
+
+	if gotValue, exsists := store.Get(inputKey2); exsists {
+		t.Fatalf("got: %q,want: %q, exsists: %v", gotValue, inputValue1, exsists)
 	}
 }
 

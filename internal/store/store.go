@@ -47,18 +47,19 @@ func (s *Store) Get(key string) (string, bool) {
 	return item.value, ok
 }
 
-func (s *Store) Del(key string) bool {
-	if _, exsists := s.data[key]; !exsists {
-		return false
+func (s *Store) Del(keys ...string) int {
+	counts := 0
+
+	for _, key := range keys {
+		if _, exsists := s.data[key]; !exsists {
+			continue
+		}
+
+		delete(s.data, key)
+		counts++
 	}
 
-	delete(s.data, key)
-
-	if _, exsists := s.data[key]; exsists {
-		return false
-	}
-
-	return true
+	return counts
 }
 
 func (s *Store) Expire(key string, seconds int64, now time.Time) bool {
