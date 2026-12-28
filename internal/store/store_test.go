@@ -125,6 +125,7 @@ func TestStoreTTLRemovesExpiredKey(t *testing.T) {
 	if got, exsits := store.Get(inputKey); got != inputValue || !exsits {
 		t.Errorf("Get(%q) before Expire: key doesn't exist, want %q ", inputKey, inputValue)
 	}
+
 }
 
 func TestStoreGetAtExpirationDeadline(t *testing.T) {
@@ -148,5 +149,56 @@ func TestStoreGetAtExpirationDeadline(t *testing.T) {
 
 	if _, exists := store.Get("name"); exists {
 		t.Fatal("Get at expiration deadline: key exists, want missing")
+	}
+}
+
+func TestStoreExpireAtExpirationDeadLine(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	clock := func() time.Time {
+		return now
+	}
+
+	store := NewStoreWithClock(clock)
+	inputKey := "name"
+	inputValue := "Alice"
+	store.Set(inputKey, inputValue)
+
+	if ok := store.Expire("name", 10, start); !ok {
+		t.Fatal("Expire failed")
+	}
+
+	now = start.Add(10 * time.Second)
+
+	duration := int64(5)
+
+	if ok := store.Expire(inputKey, duration, now); !ok {
+		t.Fatal("Expire at expiration deadline: false")
+	}
+}
+
+func TestStoreSetAtExpirationDeadLine(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	clock := func() time.Time {
+		return now
+	}
+
+	store := NewStoreWithClock(clock)
+	inputKey := "name"
+	inputValue := "Alice"
+	store.Set(inputKey, inputValue)
+
+	if ok := store.Expire("name", 10, start); !ok {
+		t.Fatal("Expire failed")
+	}
+	now = start.Add(10 * time.Second)
+
+	newValue := "Bob"
+	store.Set(inputKey, newValue)
+	if got, ok := store.Get(inputKey); got != newValue || !ok {
+		t.Fatalf("got: %q, want: %q", got, newValue)
 	}
 }

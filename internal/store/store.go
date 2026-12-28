@@ -24,6 +24,12 @@ func NewStoreWithClock(now func() time.Time) *Store {
 }
 
 func (s *Store) Set(key string, value string) {
+	_, ok := s.data[key]
+
+	if ok {
+		delete(s.data, key)
+	}
+
 	s.data[key] = entry{value: value}
 }
 
