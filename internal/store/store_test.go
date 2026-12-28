@@ -58,16 +58,26 @@ func TestStoreDelete(t *testing.T) {
 }
 
 func TestStoreExpire(t *testing.T) {
-	store := NewStore()
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	clock := func() time.Time {
+		return now
+	}
+
+	store := NewStoreWithClock(clock)
 	inputKey := "name"
 	inputValue := "Alice"
 	store.Set(inputKey, inputValue)
-	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+
 	duration := int64(10)
-	ok := store.Expire(inputKey, duration, now)
-	got := store.TTL(inputKey, now)
-	if !ok || got != duration {
-		t.Fatalf("ok: %v, got: %d", ok, got)
+
+	if ok := store.Expire("name", duration, start); !ok {
+		t.Fatal("Expire failed")
+	}
+
+	if got := store.TTL(inputKey); got != duration {
+		t.Fatalf("got: %q, want(ramaing time): %q", got, duration)
 	}
 }
 
@@ -117,13 +127,15 @@ func TestStoreTTLRemovesExpiredKey(t *testing.T) {
 
 	duration := int64(10)
 	ok := store.Expire(inputKey, duration, now)
-	got := store.TTL(inputKey, now.Add(time.Duration(duration)*time.Second))
+	now = start.Add(time.Duration(duration) * time.Second)
+	got := store.TTL(inputKey)
+
 	if !ok || got != -2 {
 		t.Fatalf("ok: %v, got: %d", ok, got)
 	}
 
-	if got, exsits := store.Get(inputKey); got != inputValue || !exsits {
-		t.Errorf("Get(%q) before Expire: key doesn't exist, want %q ", inputKey, inputValue)
+	if gotData, ok := store.data[inputKey]; ok {
+		t.Fatalf("gotData:%q ,ok:%v", gotData.expiresAt, ok)
 	}
 
 }
@@ -198,7 +210,32 @@ func TestStoreSetAtExpirationDeadLine(t *testing.T) {
 
 	newValue := "Bob"
 	store.Set(inputKey, newValue)
+	//残り時間が設定されていないことをテストする行を追加
 	if got, ok := store.Get(inputKey); got != newValue || !ok {
 		t.Fatalf("got: %q, want: %q", got, newValue)
+	}
+}
+
+func TestStoreTTLAtExpirationDeadLine(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	clock := func() time.Time {
+		return now
+	}
+
+	store := NewStoreWithClock(clock)
+	inputKey := "name"
+	inputValue := "Alice"
+	store.Set(inputKey, inputValue)
+
+	if ok := store.Expire(inputKey, 10, start); !ok {
+		t.Fatal("Expire failed")
+	}
+
+	now = start.Add(10 * time.Second)
+
+	if got := store.TTL(inputKey); got != -2 {
+		t.Fatalf("got: %d", got)
 	}
 }

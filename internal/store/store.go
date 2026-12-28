@@ -74,11 +74,18 @@ func (s *Store) Expire(key string, seconds int64, now time.Time) bool {
 	return true
 }
 
-func (s *Store) TTL(key string, now time.Time) int64 {
-	item := s.data[key]
-	remaining := item.expiresAt.Sub(now)
+func (s *Store) TTL(key string) int64 {
+	item, exists := s.data[key]
+
+	if !exists {
+		return -1
+	}
+
+	remaining := item.expiresAt.Sub(s.now())
 
 	if int64(remaining) <= 0 {
+		delete(s.data, key)
+
 		return -2
 	}
 
