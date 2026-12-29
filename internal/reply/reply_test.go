@@ -46,13 +46,13 @@ func TestIntegerReply(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := NewInteger(tt.value)
+			result := NewKindInteger(tt.value)
 
-			if got := result.Kind(); got != integer {
-				t.Fatalf("Kind() = %v, want %v", got, integer)
+			if got := result.Kind(); got != KindInteger {
+				t.Fatalf("Kind() = %v, want %v", got, KindInteger)
 			}
 
-			if got := result.integerValue(); got != tt.value {
+			if got := result.IntegerValue(); got != tt.value {
 				t.Fatalf("IntegerValue() = %d, want %d", got, tt.value)
 			}
 		})

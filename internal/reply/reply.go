@@ -6,14 +6,14 @@ const (
 	SimpleString Kind = iota
 	BulkString
 	NullBulkString
-	integer
+	KindInteger
 	Error
 )
 
 type Result struct {
-	kind    Kind
-	value   string
-	Integer int64
+	kind         Kind
+	value        string
+	integerValue int64
 }
 
 func NewSimpleString(val string) *Result {
@@ -36,10 +36,10 @@ func NewNullBulkString() *Result {
 	}
 }
 
-func NewInteger(val int64) *Result {
+func NewKindInteger(val int64) *Result {
 	return &Result{
-		kind:    integer,
-		Integer: val,
+		kind:         KindInteger,
+		integerValue: val,
 	}
 }
 
@@ -58,6 +58,6 @@ func (r *Result) Value() string {
 	return r.value
 }
 
-func (r *Result) integerValue() int64 {
-	return r.Integer
+func (r *Result) IntegerValue() int64 {
+	return r.integerValue
 }
