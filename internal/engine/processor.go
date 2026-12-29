@@ -64,11 +64,15 @@ func (p *Processor) Process(args []string) *reply.Result {
 
 		val, ok := p.store.Get(args[1])
 		if !ok {
-			return reply.NewError("")
+			return reply.NewNullBulkString()
 		}
 		return reply.NewBulkString(val)
 
 	case "DEL":
+		if len(args) == 1 {
+			return reply.NewError("wrong number of arguments")
+		}
+
 		keys := args[1:]
 
 		for _, key := range keys {
@@ -94,8 +98,11 @@ func (p *Processor) Process(args []string) *reply.Result {
 			return reply.NewError("invalid expire time")
 		}
 
-		if p.store.Expire(key, int64(seconds)) {
+		result := p.store.Expire(key, int64(seconds))
+		if result {
 			return reply.NewKindInteger(1)
+		} else if !result {
+			return reply.NewKindInteger(0)
 		}
 
 	case "TTL":

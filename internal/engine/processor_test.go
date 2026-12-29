@@ -320,3 +320,58 @@ func TestProcessWithOversizedKey(t *testing.T) {
 		})
 	}
 }
+
+func TestProcessExpireMissingKey(t *testing.T) {
+	s := store.NewStore()
+	processor := NewProcessor(s)
+	got := processor.Process([]string{"EXPIRE", "missing", "10"})
+	if got.Kind() != reply.KindInteger {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.KindInteger)
+	}
+	if got.IntegerValue() != 0 {
+		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 0)
+	}
+
+	if _, exsits := s.Get("missing"); exsits {
+		t.Errorf("key exsists")
+	}
+}
+
+func TestProcessGetMissingKey(t *testing.T) {
+	s := store.NewStore()
+	processor := NewProcessor(s)
+	got := processor.Process([]string{"GET", "missing"})
+	if got.Kind() != reply.NullBulkString {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.NullBulkString)
+	}
+}
+
+func TestProcessDelWithoutKeys(t *testing.T) {
+	s := store.NewStore()
+	processor := NewProcessor(s)
+	got := processor.Process([]string{"DEL"})
+	if got.Kind() != reply.Error {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.Error)
+	}
+	if got.Value() != "wrong number of arguments" {
+		t.Errorf("Value() = %q, want %q", got.Value(), "wrong number of arguments")
+	}
+}
+
+func TestProcessDelWithEmptyKey(t *testing.T) {
+	s := store.NewStore()
+	s.Set("", "empty")
+	processor := NewProcessor(s)
+	got := processor.Process([]string{"DEL", ""})
+
+	if got.Kind() != reply.KindInteger {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.KindInteger)
+	}
+	if got.IntegerValue() != 1 {
+		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 1)
+	}
+
+	if _, exsits := s.Get("missing"); exsits {
+		t.Errorf("cannnt delete key")
+	}
+}
