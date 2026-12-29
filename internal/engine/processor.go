@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"math"
 	"strconv"
+	"time"
 
 	"example.com/mini-redis/internal/reply"
 	"example.com/mini-redis/internal/store"
@@ -11,7 +13,10 @@ type Processor struct {
 	store store.Store
 }
 
-const maxKeyBytes = 1024
+const (
+	maxKeyBytes      = 1024
+	maxExpireSeconds = int64(math.MaxInt64 / time.Second)
+)
 
 func NewProcessor(store *store.Store) *Processor {
 	return &Processor{
@@ -76,13 +81,13 @@ func (p *Processor) Process(args []string) *reply.Result {
 		}
 
 		key := args[1]
-		duration, ok := strconv.Atoi(args[2])
+		seconds, err := strconv.Atoi(args[2])
 
-		if ok != nil {
-			return reply.NewError("wrong number of duration")
+		if err != nil || int64(seconds) > maxExpireSeconds {
+			return reply.NewError("invalid expire time")
 		}
 
-		if p.store.Expire(key, int64(duration)) {
+		if p.store.Expire(key, int64(seconds)) {
 			return reply.NewKindInteger(1)
 		}
 

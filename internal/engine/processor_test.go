@@ -141,3 +141,69 @@ func TestProcessTTL(t *testing.T) {
 		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 7)
 	}
 }
+
+func TestProcessExpireAboveLimitKeepsExistingTTL(t *testing.T) {
+	input := []string{"EXPIRE", "name", "9223372037"}
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	clock := func() time.Time {
+		return now
+	}
+	store := store.NewStoreWithClock(clock)
+	store.Set("name", "Alice")
+	store.Expire("name", 10)
+	processor := NewProcessor(store)
+	now = now.Add(3 * time.Second)
+
+	got := processor.Process([]string{"TTL", "name"})
+	if got.Kind() != reply.KindInteger {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.KindInteger)
+	}
+	if got.IntegerValue() != 7 {
+		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 7)
+	}
+
+	got = processor.Process(input)
+	if got.Kind() != reply.Error {
+		t.Errorf("Kind = %v, want %v", got.Kind(), reply.Error)
+	}
+
+	got = processor.Process([]string{"TTL", "name"})
+	if got.Kind() != reply.KindInteger {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.KindInteger)
+	}
+	if got.IntegerValue() != 7 {
+		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 7)
+	}
+}
+
+func TestProcessExpireWithInvalidSecondsKeepsExistingTTL(t *testing.T) {
+	input := []string{"EXPIRE", "name", "abc"}
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	clock := func() time.Time {
+		return now
+	}
+	s := store.NewStoreWithClock(clock)
+	s.Set("name", "Alice")
+	s.Expire("name", 10)
+	processor := NewProcessor(s)
+
+	got := processor.Process(input)
+	if got.Kind() != reply.Error {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.Error)
+	}
+	if got.Value() != "invalid expire time" {
+		t.Errorf("Value() = %q, want %q", got.Value(), "invalid expire time")
+	}
+
+	got = processor.Process([]string{"TTL", "name"})
+	if got.Kind() != reply.KindInteger {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.KindInteger)
+	}
+	if got.IntegerValue() != 10 {
+		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 10)
+	}
+}
