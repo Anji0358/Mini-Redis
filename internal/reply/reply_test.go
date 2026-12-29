@@ -35,13 +35,27 @@ func TestNullBulkStringReply(t *testing.T) {
 }
 
 func TestIntegerReply(t *testing.T) {
-	result := NewInteger(int64(2))
-	if got := result.Kind(); got != integer {
-		t.Fatalf("Kind() = %v, want %v", got, integer)
+	tests := []struct {
+		name  string
+		value int64
+	}{
+		{name: "positive", value: 2},
+		{name: "zero", value: 0},
+		{name: "negative", value: -2},
 	}
 
-	if got := result.integerValue(); got != int64(2) {
-		t.Fatalf("Value() = %d, want %d", got, int64(2))
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := NewInteger(tt.value)
+
+			if got := result.Kind(); got != integer {
+				t.Fatalf("Kind() = %v, want %v", got, integer)
+			}
+
+			if got := result.integerValue(); got != tt.value {
+				t.Fatalf("IntegerValue() = %d, want %d", got, tt.value)
+			}
+		})
 	}
 }
 
@@ -53,5 +67,17 @@ func TestErrorReply(t *testing.T) {
 
 	if got := result.Value(); got != "unknown command" {
 		t.Fatalf("Value() = %q, want %q", got, "unknown command")
+	}
+}
+
+func TestEmptyBulkStringReply(t *testing.T) {
+	result := NewBulkString("")
+
+	if got := result.Kind(); got != BulkString {
+		t.Fatalf("Kind() = %v, want %v", got, BulkString)
+	}
+
+	if got := result.Value(); got != "" {
+		t.Fatalf("Value() = %q, want %q", got, "")
 	}
 }
