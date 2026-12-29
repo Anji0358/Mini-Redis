@@ -58,6 +58,6 @@ func (r *Result) Value() string {
 	return r.value
 }
 
-func (r *Result) IntegerValue() int64 {
+func (r *Result) integerValue() int64 {
 	return r.Integer
 }

@@ -40,7 +40,7 @@ func TestIntegerReply(t *testing.T) {
 		t.Fatalf("Kind() = %v, want %v", got, integer)
 	}
 
-	if got := result.IntegerValue(); got != int64(2) {
+	if got := result.integerValue(); got != int64(2) {
 		t.Fatalf("Value() = %d, want %d", got, int64(2))
 	}
 }
