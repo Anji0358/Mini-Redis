@@ -100,7 +100,7 @@ func (p *Processor) Process(args []string) *reply.Result {
 			return reply.NewError("key or value too large")
 		}
 
-		seconds, err := strconv.Atoi(args[2])
+		seconds, err := strconv.ParseInt(args[2], 10, 64)
 		if err != nil || int64(seconds) > maxExpireSeconds {
 			return reply.NewError("invalid expire time")
 		}

@@ -231,7 +231,7 @@ func TestProcessExpireAtMaxSeconds(t *testing.T) {
 		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.KindInteger)
 	}
 	if got.IntegerValue() != 9223372036 {
-		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 9223372036)
+		t.Errorf("Value() = %d, want %d", got.IntegerValue(), int64(9223372036))
 	}
 }
 
