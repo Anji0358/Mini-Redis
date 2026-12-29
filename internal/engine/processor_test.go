@@ -375,3 +375,36 @@ func TestProcessDelWithEmptyKey(t *testing.T) {
 		t.Errorf("cannnt delete key")
 	}
 }
+
+func TestProcessPingCaseInsensitive(t *testing.T) {
+	processor := Processor{}
+
+	got := processor.Process([]string{"ping"})
+	if got.Kind() != reply.SimpleString || got.Value() != "PONG" {
+		t.Fatalf("Kind() = %v, want %v, Value() = %v, want = %v", got.Kind(), reply.SimpleString, got.Value(), "PONG")
+	}
+
+	got = processor.Process([]string{"PiNg"})
+	if got.Kind() != reply.SimpleString || got.Value() != "PONG" {
+		t.Fatalf("Kind() = %v, want %v, Value() = %v, want = %v", got.Kind(), reply.SimpleString, got.Value(), "PONG")
+	}
+}
+
+func TestProcessSetPreservesKeyAndValueCase(t *testing.T) {
+	s := store.NewStore()
+	processor := NewProcessor(s)
+
+	s.Set("Name", "Alice")
+	got := processor.Process([]string{"GET", "Name"})
+	if got.Kind() != reply.BulkString {
+		t.Errorf("Kind() = %q, want %q", got.Kind(), reply.BulkString)
+	}
+	if got.Value() != "Alice" {
+		t.Errorf("Value() = %q, want %q", got.Value(), "Alice")
+	}
+
+	got = processor.Process([]string{"GET", "name"})
+	if got.Kind() != reply.NullBulkString {
+		t.Errorf("Kind() = %q, want %q", got.Kind(), reply.NullBulkString)
+	}
+}

@@ -29,7 +29,14 @@ func (p *Processor) Process(args []string) *reply.Result {
 
 	}
 
-	switch args[0] {
+	command := []byte(args[0])
+	for i, b := range command {
+		if 'a' <= b && b <= 'z' {
+			command[i] = b - ('a' - 'A')
+		}
+	}
+
+	switch string(command) {
 	case "PING":
 		if len(args[1:]) == 0 {
 			return reply.NewSimpleString("PONG")
