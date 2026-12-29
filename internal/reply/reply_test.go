@@ -36,12 +36,12 @@ func TestNullBulkStringReply(t *testing.T) {
 
 func TestIntegerReply(t *testing.T) {
 	result := NewInteger(int64(2))
-	if got := result.Kind(); got != Integer {
-		t.Fatalf("Kind() = %v, want %v", got, Integer)
+	if got := result.Kind(); got != integer {
+		t.Fatalf("Kind() = %v, want %v", got, integer)
 	}
 
 	if got := result.IntegerValue(); got != int64(2) {
-		t.Fatalf("Value() = %q, want %q", got, int64(2))
+		t.Fatalf("Value() = %d, want %d", got, int64(2))
 	}
 }
 

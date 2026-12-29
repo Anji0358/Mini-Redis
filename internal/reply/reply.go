@@ -6,7 +6,7 @@ const (
 	SimpleString Kind = iota
 	BulkString
 	NullBulkString
-	Integer
+	integer
 	Error
 )
 
@@ -38,7 +38,7 @@ func NewNullBulkString() *Result {
 
 func NewInteger(val int64) *Result {
 	return &Result{
-		kind:    Integer,
+		kind:    integer,
 		Integer: val,
 	}
 }
