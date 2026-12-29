@@ -26,3 +26,10 @@ func TestBulkStringReply(t *testing.T) {
 		t.Fatalf("Value() = %q, want %q", got, "Alice")
 	}
 }
+
+func TestNullBulkStringReply(t *testing.T) {
+	result := NewNullBulkString()
+	if got := result.Kind(); got != NullBulkString {
+		t.Fatalf("Kind() = %v, want %v", got, NullBulkString)
+	}
+}
