@@ -4,6 +4,7 @@ type Kind int
 
 const (
 	SimpleString Kind = iota
+	BulkString
 )
 
 type Result struct {
@@ -14,6 +15,15 @@ type Result struct {
 func NewSimpleString(str string) *Result {
 	result := &Result{
 		SimpleString,
+		str,
+	}
+
+	return result
+}
+
+func NewBulkString(str string) *Result {
+	result := &Result{
+		BulkString,
 		str,
 	}
 

@@ -15,3 +15,14 @@ func TestSimpleStiringReply(t *testing.T) {
 		t.Fatalf("Value() = %q, want %q", got, "PONG")
 	}
 }
+
+func TestBulkStringReply(t *testing.T) {
+	result := NewBulkString("Alice")
+	if got := result.Kind(); got != BulkString {
+		t.Fatalf("Kind() = %v, want %v", got, BulkString)
+	}
+
+	if got := result.Value(); got != "Alice" {
+		t.Fatalf("Value() = %q, want %q", got, "Alice")
+	}
+}
