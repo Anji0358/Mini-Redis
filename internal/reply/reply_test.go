@@ -33,3 +33,25 @@ func TestNullBulkStringReply(t *testing.T) {
 		t.Fatalf("Kind() = %v, want %v", got, NullBulkString)
 	}
 }
+
+func TestIntegerReply(t *testing.T) {
+	result := NewInteger(int64(2))
+	if got := result.Kind(); got != Integer {
+		t.Fatalf("Kind() = %v, want %v", got, Integer)
+	}
+
+	if got := result.IntegerValue(); got != int64(2) {
+		t.Fatalf("Value() = %q, want %q", got, int64(2))
+	}
+}
+
+func TestErrorReply(t *testing.T) {
+	result := NewError("unknown command")
+	if got := result.Kind(); got != Error {
+		t.Fatalf("Kind() = %v, want %v", got, Error)
+	}
+
+	if got := result.Value(); got != "unknown command" {
+		t.Fatalf("Value() = %q, want %q", got, "unknown command")
+	}
+}

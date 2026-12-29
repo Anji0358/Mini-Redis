@@ -6,24 +6,27 @@ const (
 	SimpleString Kind = iota
 	BulkString
 	NullBulkString
+	Integer
+	Error
 )
 
 type Result struct {
-	kind  Kind
-	value string
+	kind    Kind
+	value   string
+	Integer int64
 }
 
-func NewSimpleString(str string) *Result {
+func NewSimpleString(val string) *Result {
 	return &Result{
-		SimpleString,
-		str,
+		kind:  SimpleString,
+		value: val,
 	}
 }
 
-func NewBulkString(str string) *Result {
+func NewBulkString(val string) *Result {
 	return &Result{
-		BulkString,
-		str,
+		kind:  BulkString,
+		value: val,
 	}
 }
 
@@ -33,10 +36,28 @@ func NewNullBulkString() *Result {
 	}
 }
 
+func NewInteger(val int64) *Result {
+	return &Result{
+		kind:    Integer,
+		Integer: val,
+	}
+}
+
+func NewError(val string) *Result {
+	return &Result{
+		kind:  Error,
+		value: val,
+	}
+}
+
 func (r *Result) Kind() Kind {
 	return r.kind
 }
 
 func (r *Result) Value() string {
 	return r.value
+}
+
+func (r *Result) IntegerValue() int64 {
+	return r.Integer
 }
