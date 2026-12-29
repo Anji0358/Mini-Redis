@@ -58,6 +58,10 @@ func (p *Processor) Process(args []string) *reply.Result {
 			return reply.NewError("wrong number of arguments")
 		}
 
+		if key := args[1]; len(key) > maxKeyBytes {
+			return reply.NewError("key or value too large")
+		}
+
 		val, ok := p.store.Get(args[1])
 		if !ok {
 			return reply.NewError("")
@@ -81,8 +85,11 @@ func (p *Processor) Process(args []string) *reply.Result {
 		}
 
 		key := args[1]
-		seconds, err := strconv.Atoi(args[2])
+		if len(key) > maxKeyBytes {
+			return reply.NewError("key or value too large")
+		}
 
+		seconds, err := strconv.Atoi(args[2])
 		if err != nil || int64(seconds) > maxExpireSeconds {
 			return reply.NewError("invalid expire time")
 		}
@@ -94,6 +101,10 @@ func (p *Processor) Process(args []string) *reply.Result {
 	case "TTL":
 		if len(args) != 2 {
 			return reply.NewError("wrong number of arguments")
+		}
+
+		if key := args[1]; len(key) > maxKeyBytes {
+			return reply.NewError("key or value too large")
 		}
 
 		return reply.NewKindInteger(p.store.TTL(args[1]))

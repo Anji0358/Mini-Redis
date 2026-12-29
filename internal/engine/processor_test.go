@@ -207,3 +207,116 @@ func TestProcessExpireWithInvalidSecondsKeepsExistingTTL(t *testing.T) {
 		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 10)
 	}
 }
+
+func TestProcessExpireAtMaxSeconds(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+	clock := func() time.Time {
+		return now
+	}
+	s := store.NewStoreWithClock(clock)
+	s.Set("name", "Alice")
+
+	processor := NewProcessor(s)
+	got := processor.Process([]string{"EXPIRE", "name", "9223372036"})
+	if got.Kind() != reply.KindInteger {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.KindInteger)
+	}
+	if got.IntegerValue() != 1 {
+		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 1)
+	}
+
+	got = processor.Process([]string{"TTL", "name"})
+	if got.Kind() != reply.KindInteger {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.KindInteger)
+	}
+	if got.IntegerValue() != 9223372036 {
+		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 9223372036)
+	}
+}
+
+func TestProcessExpireWithZeroSec(t *testing.T) {
+	s := store.NewStore()
+	s.Set("name", "Alice")
+	processor := NewProcessor(s)
+
+	got := processor.Process([]string{"EXPIRE", "name", "0"})
+	if got.Kind() != reply.KindInteger {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.KindInteger)
+	}
+	if got.IntegerValue() != 1 {
+		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 1)
+	}
+
+	if _, exsists := s.Get("name"); exsists {
+		t.Errorf("cannot delete key")
+	}
+}
+
+func TestProcessExpireWithNegativeSec(t *testing.T) {
+	s := store.NewStore()
+	s.Set("name", "Alice")
+	processor := NewProcessor(s)
+
+	got := processor.Process([]string{"EXPIRE", "name", "-1"})
+	if got.Kind() != reply.KindInteger {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.KindInteger)
+	}
+	if got.IntegerValue() != 1 {
+		t.Errorf("Value() = %d, want %d", got.IntegerValue(), 1)
+	}
+
+	if _, exsists := s.Get("name"); exsists {
+		t.Errorf("cannot delete key")
+	}
+}
+
+func TestProcessExpireOutsidInt64Range(t *testing.T) {
+	start := time.Date(2026, 12, 23, 12, 0, 0, 0, time.UTC)
+	now := start
+
+	clock := func() time.Time {
+		return now
+	}
+	s := store.NewStoreWithClock(clock)
+	s.Set("name", "Alice")
+	s.Expire("name", 10)
+	processor := NewProcessor(s)
+
+	got := processor.Process([]string{"EXPIRE", "name", "9223372036854775808"})
+	if got.Kind() != reply.Error {
+		t.Errorf("Kind() = %v, want %v", got.Kind(), reply.Error)
+	}
+	if got.Value() != "invalid expire time" {
+		t.Errorf("Value() = %q, want %q", got.Value(), "invalid expire time")
+	}
+
+	if remaing := s.TTL("name"); remaing != 10 {
+		t.Errorf("remaing: %d", remaing)
+	}
+}
+
+func TestProcessWithOversizedKey(t *testing.T) {
+	tests := []struct {
+		name  string
+		input []string
+	}{
+		{name: "get", input: []string{"GET", strings.Repeat("x", 1025)}},
+		{name: "expire", input: []string{"EXPIRE", strings.Repeat("x", 1025), "10"}},
+		{name: "ttl", input: []string{"TTL", strings.Repeat("x", 1025)}},
+	}
+
+	s := store.NewStore()
+	processor := NewProcessor(s)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := processor.Process(tt.input)
+			if got.Kind() != reply.Error {
+				t.Errorf("Kind() = %v, want %v", got.Kind(), reply.Error)
+			}
+			if got.Value() != "key or value too large" {
+				t.Errorf("Value() = %q, want %q", got.Value(), "key or value too large")
+			}
+		})
+	}
+}
