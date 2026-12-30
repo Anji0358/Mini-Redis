@@ -6,11 +6,24 @@ import (
 	"io"
 	"strconv"
 	"strings"
+
+	"example.com/mini-redis/internal/reply"
 )
 
 const (
 	crlf = "\r\n"
 )
+
+func WriteReply(buf *bytes.Buffer, result *reply.Result) error {
+	switch result.Kind() {
+	case reply.SimpleString:
+		response := "+" + result.Value() + crlf
+		_, err := io.WriteString(buf, response)
+		return err
+	}
+
+	return nil
+}
 
 func WriteSimpleString(writer io.Writer, request string) error {
 	if strings.ContainsAny(request, "\r\n") {

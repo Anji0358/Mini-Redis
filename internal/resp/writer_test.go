@@ -5,6 +5,8 @@ import (
 	"errors"
 	"math"
 	"testing"
+
+	"example.com/mini-redis/internal/reply"
 )
 
 func TestWriteSimpleString(t *testing.T) {
@@ -216,5 +218,15 @@ func TestWriteSequentialResponse(t *testing.T) {
 
 	if got != want {
 		t.Errorf("want: %q, got: %q", want, got)
+	}
+}
+
+func TestWriteReply(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewSimpleString("PONG")
+	err := WriteReply(&buf, result)
+	expect := "+PONG\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
 	}
 }
