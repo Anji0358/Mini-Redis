@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"math"
 	"strconv"
+	"time"
 
 	"example.com/mini-redis/internal/reply"
 	"example.com/mini-redis/internal/store"
@@ -11,7 +13,10 @@ type Processor struct {
 	store store.Store
 }
 
-const maxKeyBytes = 1024
+const (
+	maxKeyBytes      = 1024
+	maxExpireSeconds = int64(math.MaxInt64 / time.Second)
+)
 
 func NewProcessor(store *store.Store) *Processor {
 	return &Processor{
@@ -24,7 +29,14 @@ func (p *Processor) Process(args []string) *reply.Result {
 
 	}
 
-	switch args[0] {
+	command := []byte(args[0])
+	for i, b := range command {
+		if 'a' <= b && b <= 'z' {
+			command[i] = b - ('a' - 'A')
+		}
+	}
+
+	switch string(command) {
 	case "PING":
 		if len(args[1:]) == 0 {
 			return reply.NewSimpleString("PONG")
@@ -53,13 +65,21 @@ func (p *Processor) Process(args []string) *reply.Result {
 			return reply.NewError("wrong number of arguments")
 		}
 
+		if key := args[1]; len(key) > maxKeyBytes {
+			return reply.NewError("key or value too large")
+		}
+
 		val, ok := p.store.Get(args[1])
 		if !ok {
-			return reply.NewError("")
+			return reply.NewNullBulkString()
 		}
 		return reply.NewBulkString(val)
 
 	case "DEL":
+		if len(args) == 1 {
+			return reply.NewError("wrong number of arguments")
+		}
+
 		keys := args[1:]
 
 		for _, key := range keys {
@@ -76,19 +96,29 @@ func (p *Processor) Process(args []string) *reply.Result {
 		}
 
 		key := args[1]
-		duration, ok := strconv.Atoi(args[2])
-
-		if ok != nil {
-			return reply.NewError("wrong number of duration")
+		if len(key) > maxKeyBytes {
+			return reply.NewError("key or value too large")
 		}
 
-		if p.store.Expire(key, int64(duration)) {
+		seconds, err := strconv.ParseInt(args[2], 10, 64)
+		if err != nil || int64(seconds) > maxExpireSeconds {
+			return reply.NewError("invalid expire time")
+		}
+
+		result := p.store.Expire(key, int64(seconds))
+		if result {
 			return reply.NewKindInteger(1)
+		} else if !result {
+			return reply.NewKindInteger(0)
 		}
 
 	case "TTL":
 		if len(args) != 2 {
 			return reply.NewError("wrong number of arguments")
+		}
+
+		if key := args[1]; len(key) > maxKeyBytes {
+			return reply.NewError("key or value too large")
 		}
 
 		return reply.NewKindInteger(p.store.TTL(args[1]))
