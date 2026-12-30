@@ -5,6 +5,23 @@ from .github_client import Stop
 from .material import added_lines, safe_text
 from .skills import FIELDS, RANK, SKILLS, select_skills
 
+ROLE_EMOJI = {
+    "senior": "🧑‍💻",
+    "systems": "⚙️",
+    "architect": "📐",
+    "qa": "🧪",
+    "tech-lead": "🧭",
+}
+
+
+def without_role_emoji(body):
+    # Reviews posted before role icons were introduced use plain names.
+    for name, icon in ROLE_EMOJI.items():
+        role = SKILLS[name]
+        if body.startswith((f"**PRレビュー｜{role} {icon}｜", f"**{role} {icon}**")):
+            return body.replace(f"{role} {icon}", role, 1)
+    return body
+
 
 def prose(value):
     if not safe_text(value).strip() or len(value) > 800 or re.search(
@@ -37,15 +54,16 @@ def render(item, lines, docs, skills):
     if category == RANK[0] and (not verified or item["certainty"] != "事実"):
         category = "KNOWLEDGE"
     certainty = item["certainty"] if verified else "未検証"
-    condition, impact, assumption, question = (
-        prose(item[k]) for k in ("condition", "impact", "assumption", "question"))
+    condition, impact, assumption = (prose(item[k]) for k in ("condition", "impact", "assumption"))
     body = (f"**PRレビュー｜{skills[item["skill"]]}｜{category}** （{certainty}） {location}\n\n"
-            f"条件　{condition}\n\n影響　{impact}\n\n前提　{assumption}\n\n質問　{question}")
+            f"条件　{condition}\n\n影響　{impact}\n\n前提　{assumption}")
+    if category == "QUESTION":
+        body += "\n\n質問　" + prose(item["question"])
     return category, body, verified
 
 
 def compose(data, result):
-    skills = {name: SKILLS[name] for name in select_skills(data)}
+    skills = {name: f"{SKILLS[name]} {ROLE_EMOJI[name]}" for name in select_skills(data)}
     if (not isinstance(result, dict) or set(result) != {"scope", "focus", "findings", "replies"}
             or not isinstance(result["findings"], list) or not isinstance(result["replies"], list)
             or len(result["findings"]) + len(result["replies"]) > 30):
@@ -64,22 +82,19 @@ def compose(data, result):
             continue
         seen.add(body)
         path, line = item["path"], item["line"]
-        if any(t["original"].split("<!--")[0].strip() == body or
+        plain_body = without_role_emoji(body)
+        if any(without_role_emoji(t["original"].split("<!--")[0].strip()) == plain_body or
                (verified and t["path"] == path and t["line"] == line)
                for t in data["threads"].values()):
             raise Stop("既存の指摘と重複する可能性があります。元スレッドを確認してください。")
         notes.append((RANK.index(category), body, verified, path, line))
     ordered = sorted(notes, key=lambda note: note[0])
-    remaining = 0
-    for index, (rank, body, verified, path, line) in enumerate(ordered, 1):
+    conversation = []
+    for _, body, verified, path, line in ordered:
         if verified:
             comments.append(dict(path=path, line=line, side="RIGHT", body=body))
-            if index <= 3 or rank == 0:
-                summary.append(f"{index}. {body.split('｜')[1]}｜{RANK[rank]}　{path}:{line}　" + body.split("質問　")[-1])
-            else:
-                remaining += 1
         else:
-            summary.append(body)
+            conversation.append(body)
     for reply in result["replies"]:
         if (not isinstance(reply, dict) or set(reply) != {"thread", "body", "skill"}
                 or reply["skill"] not in skills):
@@ -88,12 +103,11 @@ def compose(data, result):
         if not isinstance(uid, str) or uid not in data["threads"] or uid in replies:
             raise Stop("返信先が重複または対象外です。")
         message = f"**{skills[reply['skill']]}**　" + prose(reply["body"])
-        if any(who == "シニア" and message == old.split("\n\n<!--")[0]
+        plain_message = without_role_emoji(message)
+        if any(who == "シニア" and plain_message == without_role_emoji(old.split("\n\n<!--")[0])
                for who, old in data["threads"][uid]["discussion"]):
             raise Stop("過去の返信と重複しています。")
         replies[uid] = message
     summary.insert(1, f"新規指摘 {len(notes)}件、既存スレッドへの返信 {len(replies)}件。")
-    if remaining:
-        summary.append(f"残り{remaining}件は Files changed の行コメントを参照してください。")
     return {"commit_id": data["head"], "event": "COMMENT", "body": "\n\n".join(summary),
-            "comments": comments}, replies
+            "comments": comments, "conversation": conversation}, replies

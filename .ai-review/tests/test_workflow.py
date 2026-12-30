@@ -36,7 +36,18 @@ class API(Fake):
         self.pr["head"]["repo"] = {"full_name": self.repo}
         self.files[0].update(changes=1, additions=1, deletions=0)
         self.comments = []
+        self.general = []
+
         self.user = {"login": self.bot, "type": "Bot", "id": 123}
+
+    def conversation(self, number):
+        return iter(self.general)
+
+    def comment(self, number, payload):
+        comment = dict(id=50 + len(self.general), user=self.user,
+                       issue_url=f"https://api.github.com/repos/{self.repo}/issues/{number}", **payload)
+        self.general.append(comment)
+        return comment
 
     def modes(self, sha):
         return {item["filename"]: "100644" for item in self.files}
@@ -194,7 +205,7 @@ class TestWorkflow(unittest.TestCase):
         self.assertIn("name: qa", prompt)
         self.assertNotIn("name: systems", prompt)
         self.assertEqual(schema["properties"]["findings"]["items"]["properties"]["skill"]["enum"], ["qa"])
-        self.assertIn("QA Engineer", self.client.comments[0]["body"])
+        self.assertIn("｜QA Engineer 🧪｜", self.client.comments[0]["body"])
 
     def test_unselected_specialty_cannot_publish(self):
         with self.assertRaises(Stop):
@@ -219,13 +230,14 @@ class TestWorkflow(unittest.TestCase):
         self.assertEqual(data["threads"]["10"]["discussion"], [["本人", "仕様を確認しました"]])
         self.assertEqual(len(self.client.payload["comments"]), 1)
         self.assertEqual(self.client.comments[-1]["in_reply_to_id"], 10)
+        self.assertTrue(self.client.comments[-1]["body"].startswith("**Senior Engineer 🧑‍💻**"))
         self.assertEqual(self.client.calls, 2)
         self.assertEqual(self.model.call_count, 2)
 
     def test_legacy_senior_thread_is_available_for_new_review(self):
         self.run_pr()
         self.client.comments[0]["body"] = self.client.comments[0]["body"].replace(
-            "**PRレビュー｜Senior Engineer｜", "**シニア｜", 1)
+            "**PRレビュー｜Senior Engineer 🧑‍💻｜", "**シニア｜", 1)
         self.client.pr["head"]["sha"] = "next"
         self.output(answer(replies=[{"skill": "senior", "thread": "10", "body": "確認しましたか？"}]))
         self.run_pr(again=True)
@@ -274,23 +286,76 @@ class TestWorkflow(unittest.TestCase):
         self.assertEqual(self.client.calls, 0)
 
     def test_expire_summary_and_unverified_fallback(self):
-        must = [issue(question=f"前提{i}は？") for i in range(4)]
-        other = issue(category=RANK[1], question="上限は？")
-        unmatched = issue(category=RANK[1], quote="missing", question="時間の経過は？")
+        must = [issue(assumption=f"前提{i}") for i in range(4)]
+        other = issue(category=RANK[1], impact="上限")
+        unmatched = issue(category="QUESTION", quote="missing", question="時間の経過は？")
         self.output(answer(*must, other, unmatched))
         self.run_pr()
         body = self.client.payload["body"]
         self.assertEqual(len(self.client.payload["comments"]), 5)
-        self.assertEqual(body.count(RANK[0]), 4)
-        self.assertIn("時間の経過は？", body)
-        self.assertIn("残り1件", body)
-        self.assertEqual(body.count("未検証"), 1)
+        self.assertNotIn("質問　", body)
+        self.assertTrue(all("質問　" not in c["body"] for c in self.client.comments))
+        self.assertIn("新規指摘 6件", body)
+        self.assertEqual(len(self.client.general), 1)
+        self.assertIn("時間の経過は？", self.client.general[0]["body"])
+
+    def test_conversation_transport(self):
+        from pr_review.github_client import GitHub
+        github = GitHub.__new__(GitHub)
+        github.token, github.repo = "test", "owner/repo"
+        payload = {"body": "全体の質問"}
+        with patch("pr_review.github_client.request", side_effect=[[payload], payload]) as request:
+            self.assertEqual(list(github.conversation(7)), [payload])
+            self.assertEqual(github.comment(7, payload), payload)
+        endpoint = "/repos/owner/repo/issues/7/comments"
+        self.assertEqual(request.call_args_list[0].args, ("test", endpoint + "?per_page=100&page=1"))
+        self.assertEqual(request.call_args_list[1].args, ("test", endpoint, payload))
+
+    def test_conversation_resume_and_answer(self):
+        self.output(answer(issue(category="QUESTION", path="", line=0, quote="", question="全体は？"),
+                           issue(category="QUESTION", quote="missing", question="経過は？")))
+        comment = self.client.comment
+
+        def lost(*args):
+            comment(*args)
+            raise Stop("network")
+
+        with patch.object(self.client, "comment", lost), self.assertRaises(Stop):
+            self.run_pr()
+        from pr_review.learning import search
+        self.assertEqual(search(self.db, "全体は？"), [])
+        self.run_pr()
+        self.run_pr()
+        self.assertEqual(len(search(self.db, "全体は？")), 1)
+        self.assertEqual(self.client.calls, 1)
+        self.assertEqual(len(self.client.general), 2)
+        self.assertFalse(list(pending(self.db)))
+        self.assertNotIn("conversation", self.client.payload)
+        for item in self.client.general:
+            self.assertEqual(item["body"].count("質問　"), 1)
+            self.assertIn("｜Senior Engineer 🧑‍💻｜QUESTION", item["body"])
+        link = "https://github.com/owner/repo/pull/7#issuecomment-50"
+        self.client.general.extend([dict(id=52, user={"id": 1}, body="別件"),
+                                    dict(id=53, user={"id": 2}, body=link + " 他人")])
+        self.run_pr(again=True)
+        self.model.assert_called_once()
+        self.client.general.append(dict(id=54, user={"id": 1}, body=link + " 回答"))
+        self.output(answer(issue(category="QUESTION", quote="missing", question="追加は？"),
+                           replies=[dict(skill="senior", thread="issue-50", body="確認しました")]))
+        self.run_pr(again=True)
+        self.run_pr(again=True)
+        self.assertEqual(self.model.call_count, 2)
+        threads = self.model.call_args.args[0]["threads"]
+        self.assertEqual(threads["issue-50"]["discussion"], [["本人", link + " 回答"]])
+        self.assertEqual(threads["issue-51"]["discussion"], [])
+        self.assertTrue(self.client.general[-1]["body"].startswith(link))
+        self.assertEqual(len(self.client.general), 7)
 
     def test_tampered_quote(self):
         self.output(answer(issue(quote="missing")))
         self.run_pr()
-        self.assertIn("未検証", self.client.payload["body"])
-        self.assertNotIn("Must Fix", self.client.payload["body"])
+        self.assertIn("未検証", self.client.general[0]["body"])
+        self.assertNotIn(RANK[0], self.client.general[0]["body"])
         self.assertEqual(self.client.payload["comments"], [])
 
     def test_symlink_in_diff(self):
@@ -337,7 +402,7 @@ class TestWorkflow(unittest.TestCase):
         self.output(answer(issue(reference="README.md", evidence="不一致")))
         self.run_pr()
         self.assertFalse(self.client.payload["comments"])
-        self.assertNotIn("Must Fix", self.client.payload["body"])
+        self.assertNotIn(RANK[0], self.client.general[0]["body"])
 
     def test_pending_inference_needs_explicit_retry(self):
         self.model.side_effect = KeyboardInterrupt()
@@ -401,6 +466,18 @@ class TestWorkflow(unittest.TestCase):
 
 
 class TestBoundary(unittest.TestCase):
+    def test_role_icons_preserve_duplicate_detection_for_old_comments(self):
+        data = dict(head="head", skills=["senior"], patches={}, references={}, threads={})
+        finding = issue(path="", line=0, quote="", category="QUESTION")
+        review, _ = compose(data, answer(finding))
+        original = review["conversation"][0].replace("Senior Engineer 🧑‍💻", "Senior Engineer")
+        data["threads"]["issue-1"] = dict(original=original, path="", line=0,
+                                         discussion=[["シニア", "**Senior Engineer**　確認しました"]])
+        with self.assertRaisesRegex(Stop, "既存の指摘と重複"):
+            compose(data, answer(finding))
+        with self.assertRaisesRegex(Stop, "過去の返信と重複"):
+            compose(data, answer(replies=[dict(skill="senior", thread="issue-1", body="確認しました")]))
+
     def test_acceptance_expire(self):
         from pr_review.material import sample, COMMANDS
         data = sample("expire")

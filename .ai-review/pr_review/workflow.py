@@ -21,20 +21,29 @@ def bot_item(client, item):
     return user.get("login") == client.bot and user.get("type") == "Bot"
 
 
-def stream(client, number, thread):
-    suffix = "comments" if thread else "reviews"
-    return client.pages(f"/{number}/{suffix}")
-
-
 def publish_one(client, db, key, number, payload, current, thread=None):
     saved = saved_review(db, key)
     if saved and saved[1] == "sent":
         return saved[2]
     tag = marker(key)
-    for item in stream(client, number, thread):
-        if (bot_item(client, item) and tag in (item["body"] or "")
-                and (item.get("in_reply_to_id") == thread if thread else
-                     item["commit_id"] == payload["commit_id"] and item["state"] == "COMMENTED")):
+    conversation = thread and thread.startswith(("new-", "issue-"))
+    if conversation:
+        items = client.conversation(number)
+    else:
+        suffix = "comments" if thread else "reviews"
+        items = client.pages(f"/{number}/{suffix}")
+
+    def matches(item):
+        if not bot_item(client, item) or tag not in (item.get("body") or ""):
+            return False
+        if conversation:
+            return item.get("issue_url") == f"https://api.github.com/repos/{client.repo}/issues/{number}"
+        if thread:
+            return item.get("in_reply_to_id") == int(thread)
+        return item.get("commit_id") == payload["commit_id"] and item.get("state") == "COMMENTED"
+
+    for item in items:
+        if matches(item):
             mark_sent(db, key, item["id"])
             return item["id"]
     if saved and saved[1] == "pending":
@@ -51,16 +60,16 @@ def publish_one(client, db, key, number, payload, current, thread=None):
         mark_rejected(db, key, "対象を再確認できません。")
         raise Stop("対象を再確認できません。投稿を中止しました。") from exc
     try:
-        if thread:
-            response = client.reply(number, thread, payload)
+        if conversation:
+            response = client.comment(number, payload)
+        elif thread:
+            response = client.reply(number, int(thread), payload)
         else:
             response = client.post(number, payload)
     except Rejected as exc:
         mark_rejected(db, key, str(exc))
         raise
-    valid = (response.get("in_reply_to_id") == thread if thread else
-             response.get("commit_id") == payload["commit_id"] and response.get("state") == "COMMENTED")
-    if not valid or not bot_item(client, response) or tag not in response.get("body", ""):
+    if not matches(response):
         raise Stop("Botの投稿結果が不明です。次回の照合まで保留します。")
     mark_sent(db, key, response["id"])
     return response["id"]
@@ -105,6 +114,12 @@ def generate(db, key, data, fingerprint, retry):
     return review, replies
 
 
+def individual_posts(review, replies):
+    for index, body in enumerate(review.get("conversation", []), 1):
+        yield f"new-{index}", body
+    yield from replies.items()
+
+
 def answers(threads):
     return {uid: bodies for uid, thread in threads.items()
             if (bodies := [body for who, body in thread["discussion"] if who == "本人"])}
@@ -133,7 +148,7 @@ def execute(client, config, db, args, branch):
     if saved and saved[1] == "sent":
         row = db.execute("SELECT payload FROM senior_runs WHERE revision=?", (key,)).fetchone()
         if not row or all((saved_review(db, key + ":" + uid) or (None, ""))[1] == "sent"
-                          for uid in json.loads(row[0])[1]):
+                          for uid, _ in individual_posts(*json.loads(row[0]))):
             if not args.again or not latest:
                 return f"投稿済み Review ID {saved[2]}"
             discussion = answers(history(client, path, author))
@@ -206,7 +221,14 @@ def execute(client, config, db, args, branch):
     if not args.publish:
         current()
         return "プレビュー（未投稿）\n" + json.dumps([review, replies], ensure_ascii=False, indent=2)
+    posts = list(individual_posts(review, replies))
+    review = dict(review)
+    review.pop("conversation", None)
     review_id = publish_one(client, db, key, number, review, current)
-    for uid, message in replies.items():
-        publish_one(client, db, key + ":" + uid, number, {"body": message}, current, int(uid))
+    for uid, message in posts:
+        if uid.startswith("new-"):
+            message += "\n\n" + marker(key)
+        elif uid.startswith("issue-"):
+            message = f"https://github.com/{client.repo}/pull/{number}#issuecomment-{uid[6:]}\n\n" + message
+        publish_one(client, db, key + ":" + uid, number, {"body": message}, current, uid)
     return f"PR #{number}　{client.bot}　Review ID {review_id}\n" + review["body"]

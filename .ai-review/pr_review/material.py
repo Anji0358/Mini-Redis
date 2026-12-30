@@ -116,6 +116,23 @@ def history(client, path, author):
         threads[str(uid)] = dict(path=root["path"], line=root.get("original_line"),
                                  original=safe_text(root["body"]), commit=root.get("original_commit_id"),
                                  hunk=safe_text(root.get("diff_hunk", "")), discussion=discussion)
+    number = int(path.lstrip("/"))
+    link = f"https://github.com/{client.repo}/pull/{number}#issuecomment-"
+    reference = re.compile(re.escape(link) + r"([0-9]+)\b")
+    for item in client.conversation(number):
+        user = item.get("user") or {}
+        bot = user.get("type") == "Bot" and user.get("login") == client.bot
+        body = item.get("body") or ""
+        if bot and body.startswith("**PRレビュー｜") and "<!-- senior-v1-" in body:
+            threads[f"issue-{item['id']}"] = dict(path="", line=0, original=safe_text(body),
+                                                 commit=None, hunk="", discussion=[])
+        elif bot or user.get("id") == author:
+            # Only explicit references identify replies in the flat PR conversation.
+            for target in set(reference.findall(body)):
+                thread = threads.get("issue-" + target)
+                if thread:
+                    message = body.removeprefix(link + target + "\n\n") if bot else body
+                    thread["discussion"].append(["シニア" if bot else "本人", safe_text(message)])
     return threads
 
 

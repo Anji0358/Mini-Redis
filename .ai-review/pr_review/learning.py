@@ -72,7 +72,13 @@ def search(db, query):
                                                  WHERE s.status='ready' AND r.status='sent'
                                                  AND s.payload IS NOT NULL ORDER BY s.started DESC"""):
             review = json.loads(payload)[0]
-            for comment in review.get("comments", []):
+            comments = list(review.get("comments", []))
+            for index, body in enumerate(review.get("conversation", []), 1):
+                post = db.execute("SELECT status FROM reviews WHERE key=?",
+                                  (f"{revision}:new-{index}",)).fetchone()
+                if post == ("sent",):
+                    comments.append(dict(path="PR全体", body=body))
+            for comment in comments:
                 item = dict(source="投稿済みレビューの指摘", revision=revision,
                             target=comment.get("path", ""), finding=comment.get("body", ""),
                             status="不明")

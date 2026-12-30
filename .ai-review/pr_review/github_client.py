@@ -112,11 +112,17 @@ class GitHub:
     def get(self, path):
         return request(self.token, f"/repos/{self.repo}/pulls{path}")
 
-    def pages(self, path):
+    def conversation(self, number):
+        return self.pages(f"/{number}/comments", resource="issues")
+
+    def comment(self, number, payload):
+        return request(self.token, f"/repos/{self.repo}/issues/{number}/comments", payload)
+
+    def pages(self, path, *, resource="pulls"):
         sep = "&" if "?" in path else "?"
         page = 1
         while True:
-            items = self.get(f"{path}{sep}per_page=100&page={page}")
+            items = request(self.token, f"/repos/{self.repo}/{resource}{path}{sep}per_page=100&page={page}")
             yield from items
             if len(items) < 100:
                 return
