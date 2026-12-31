@@ -1,7 +1,6 @@
 package resp
 
 import (
-	"bytes"
 	"errors"
 	"io"
 	"strconv"
@@ -20,10 +19,16 @@ func WriteReply(buf io.Writer, result *reply.Result) error {
 		return WriteSimpleString(buf, result.Value())
 
 	case reply.BulkString:
-		bulkLen := len(result.Value())
-		response := "$" + strconv.Itoa(bulkLen) + crlf + result.Value() + crlf
-		_, err := io.WriteString(buf, response)
-		return err
+		return WriteBulkString(buf, result.Value())
+
+	case reply.NullBulkString:
+		return WriteNullBulkString(buf)
+
+	case reply.KindInteger:
+		return WriteInteger(buf, result.IntegerValue())
+
+	case reply.Error:
+		return WriteError(buf, result.Value())
 	}
 
 	return nil
@@ -46,10 +51,10 @@ func WriteBulkString(writer io.Writer, request string) error {
 	return err
 }
 
-func WriteNullBulkString(buf *bytes.Buffer) error {
-	args := "$-1" + crlf
-	buf.WriteString(args)
-	return nil
+func WriteNullBulkString(writer io.Writer) error {
+	response := "$-1" + crlf
+	_, err := io.WriteString(writer, response)
+	return err
 }
 
 func WriteInteger(writer io.Writer, input int64) error {
@@ -58,8 +63,8 @@ func WriteInteger(writer io.Writer, input int64) error {
 	return err
 }
 
-func WriteError(buf *bytes.Buffer, errMessage string) error {
-	args := "-ERR " + errMessage + crlf
-	buf.WriteString(args)
-	return nil
+func WriteError(writer io.Writer, errMessage string) error {
+	response := "-ERR " + errMessage + crlf
+	_, err := io.WriteString(writer, response)
+	return err
 }

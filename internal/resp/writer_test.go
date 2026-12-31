@@ -274,3 +274,39 @@ func TestWriteReplyReturnsWriteError(t *testing.T) {
 		t.Errorf("WriteReply() error = %v, want %v", err, wantErr)
 	}
 }
+
+func TestWriteReplyNullBulkString(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewNullBulkString()
+
+	err := WriteReply(&buf, result)
+
+	expect := "$-1\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
+
+func TestWriteReplyInteger(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewKindInteger(-2)
+
+	err := WriteReply(&buf, result)
+
+	expect := ":-2\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
+
+func TestWriteReplyError(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewError("unknown command")
+
+	err := WriteReply(&buf, result)
+
+	expect := "-ERR unknown command\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
