@@ -230,3 +230,47 @@ func TestWriteReply(t *testing.T) {
 		t.Errorf("got: %q, expect: %q", got, expect)
 	}
 }
+
+func TestWriteReplyEmptyBulkString(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewBulkString("")
+	err := WriteReply(&buf, result)
+	expect := "$0\r\n\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
+
+func TestWriteReplyBulkStringPreservesBytes(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewBulkString("あ\r\n")
+	err := WriteReply(&buf, result)
+	expect := "$5\r\nあ\r\n\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
+
+func TestWriteReplySimpleStringRejectsNewLine(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewSimpleString("OK\nNG")
+	err := WriteReply(&buf, result)
+	if err == nil {
+		t.Errorf("need err ,but nothing")
+	}
+	if got := buf.String(); len(got) != 0 {
+		t.Errorf("got: %q, expect: nothing", got)
+	}
+}
+
+func TestWriteReplyReturnsWriteError(t *testing.T) {
+	wantErr := errors.New("write failed")
+	writer := failingWriter{err: wantErr}
+	result := reply.NewSimpleString("PONG")
+
+	err := WriteReply(writer, result)
+
+	if !errors.Is(err, wantErr) {
+		t.Errorf("WriteReply() error = %v, want %v", err, wantErr)
+	}
+}

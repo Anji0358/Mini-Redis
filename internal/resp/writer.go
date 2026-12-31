@@ -14,10 +14,14 @@ const (
 	crlf = "\r\n"
 )
 
-func WriteReply(buf *bytes.Buffer, result *reply.Result) error {
+func WriteReply(buf io.Writer, result *reply.Result) error {
 	switch result.Kind() {
 	case reply.SimpleString:
-		response := "+" + result.Value() + crlf
+		return WriteSimpleString(buf, result.Value())
+
+	case reply.BulkString:
+		bulkLen := len(result.Value())
+		response := "$" + strconv.Itoa(bulkLen) + crlf + result.Value() + crlf
 		_, err := io.WriteString(buf, response)
 		return err
 	}
