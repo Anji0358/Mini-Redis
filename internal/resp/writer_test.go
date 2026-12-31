@@ -266,12 +266,26 @@ func TestWriteReplySimpleStringRejectsNewLine(t *testing.T) {
 func TestWriteReplyReturnsWriteError(t *testing.T) {
 	wantErr := errors.New("write failed")
 	writer := failingWriter{err: wantErr}
-	result := reply.NewSimpleString("PONG")
 
-	err := WriteReply(writer, result)
+	tests := []struct {
+		name   string
+		result *reply.Result
+	}{
+		{name: "SimpleString", result: reply.NewSimpleString("PONG")},
+		{name: "BulkString", result: reply.NewBulkString("Alice")},
+		{name: "NullBulkString", result: reply.NewNullBulkString()},
+		{name: "Integer", result: reply.NewKindInteger(1)},
+		{name: "Error", result: reply.NewError("unknown command")},
+	}
 
-	if !errors.Is(err, wantErr) {
-		t.Errorf("WriteReply() error = %v, want %v", err, wantErr)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := WriteReply(writer, tt.result)
+
+			if !errors.Is(err, wantErr) {
+				t.Errorf("WriteReply() error = %v, want %v", err, wantErr)
+			}
+		})
 	}
 }
 
