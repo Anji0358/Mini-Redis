@@ -310,3 +310,28 @@ func TestWriteReplyError(t *testing.T) {
 		t.Errorf("got: %q, expect: %q", got, expect)
 	}
 }
+
+func TestWriteReplyErrorRejectsNewLine(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+	}{
+		{name: "CR", input: "bad\rmessage"},
+		{name: "LF", input: "bad\nmessage"},
+		{name: "CRLF", input: "bad\r\nmessage"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			result := reply.NewError(tt.input)
+			err := WriteReply(&buf, result)
+			if err == nil {
+				t.Errorf("need err ,but nothing")
+			}
+			if got := buf.String(); len(got) != 0 {
+				t.Errorf("got: %q, expect: nothing", got)
+			}
+		})
+	}
+}

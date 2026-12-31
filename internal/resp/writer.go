@@ -64,6 +64,10 @@ func WriteInteger(writer io.Writer, input int64) error {
 }
 
 func WriteError(writer io.Writer, errMessage string) error {
+	if strings.ContainsAny(errMessage, "\r\n") {
+		return errors.New("invalid request")
+	}
+
 	response := "-ERR " + errMessage + crlf
 	_, err := io.WriteString(writer, response)
 	return err
