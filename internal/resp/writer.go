@@ -1,16 +1,38 @@
 package resp
 
 import (
-	"bytes"
 	"errors"
 	"io"
 	"strconv"
 	"strings"
+
+	"example.com/mini-redis/internal/reply"
 )
 
 const (
 	crlf = "\r\n"
 )
+
+func WriteReply(buf io.Writer, result *reply.Result) error {
+	switch result.Kind() {
+	case reply.SimpleString:
+		return WriteSimpleString(buf, result.Value())
+
+	case reply.BulkString:
+		return WriteBulkString(buf, result.Value())
+
+	case reply.NullBulkString:
+		return WriteNullBulkString(buf)
+
+	case reply.KindInteger:
+		return WriteInteger(buf, result.IntegerValue())
+
+	case reply.Error:
+		return WriteError(buf, result.Value())
+	}
+
+	return nil
+}
 
 func WriteSimpleString(writer io.Writer, request string) error {
 	if strings.ContainsAny(request, "\r\n") {
@@ -29,10 +51,10 @@ func WriteBulkString(writer io.Writer, request string) error {
 	return err
 }
 
-func WriteNullBulkString(buf *bytes.Buffer) error {
-	args := "$-1" + crlf
-	buf.WriteString(args)
-	return nil
+func WriteNullBulkString(writer io.Writer) error {
+	response := "$-1" + crlf
+	_, err := io.WriteString(writer, response)
+	return err
 }
 
 func WriteInteger(writer io.Writer, input int64) error {
@@ -41,8 +63,12 @@ func WriteInteger(writer io.Writer, input int64) error {
 	return err
 }
 
-func WriteError(buf *bytes.Buffer, errMessage string) error {
-	args := "-ERR " + errMessage + crlf
-	buf.WriteString(args)
-	return nil
+func WriteError(writer io.Writer, errMessage string) error {
+	if strings.ContainsAny(errMessage, "\r\n") {
+		return errors.New("invalid request")
+	}
+
+	response := "-ERR " + errMessage + crlf
+	_, err := io.WriteString(writer, response)
+	return err
 }

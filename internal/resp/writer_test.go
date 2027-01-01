@@ -5,6 +5,8 @@ import (
 	"errors"
 	"math"
 	"testing"
+
+	"example.com/mini-redis/internal/reply"
 )
 
 func TestWriteSimpleString(t *testing.T) {
@@ -216,5 +218,134 @@ func TestWriteSequentialResponse(t *testing.T) {
 
 	if got != want {
 		t.Errorf("want: %q, got: %q", want, got)
+	}
+}
+
+func TestWriteReply(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewSimpleString("PONG")
+	err := WriteReply(&buf, result)
+	expect := "+PONG\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
+
+func TestWriteReplyEmptyBulkString(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewBulkString("")
+	err := WriteReply(&buf, result)
+	expect := "$0\r\n\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
+
+func TestWriteReplyBulkStringPreservesBytes(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewBulkString("あ\r\n")
+	err := WriteReply(&buf, result)
+	expect := "$5\r\nあ\r\n\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
+
+func TestWriteReplySimpleStringRejectsNewLine(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewSimpleString("OK\nNG")
+	err := WriteReply(&buf, result)
+	if err == nil {
+		t.Errorf("need err ,but nothing")
+	}
+	if got := buf.String(); len(got) != 0 {
+		t.Errorf("got: %q, expect: nothing", got)
+	}
+}
+
+func TestWriteReplyReturnsWriteError(t *testing.T) {
+	wantErr := errors.New("write failed")
+	writer := failingWriter{err: wantErr}
+
+	tests := []struct {
+		name   string
+		result *reply.Result
+	}{
+		{name: "SimpleString", result: reply.NewSimpleString("PONG")},
+		{name: "BulkString", result: reply.NewBulkString("Alice")},
+		{name: "NullBulkString", result: reply.NewNullBulkString()},
+		{name: "Integer", result: reply.NewKindInteger(1)},
+		{name: "Error", result: reply.NewError("unknown command")},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := WriteReply(writer, tt.result)
+
+			if !errors.Is(err, wantErr) {
+				t.Errorf("WriteReply() error = %v, want %v", err, wantErr)
+			}
+		})
+	}
+}
+
+func TestWriteReplyNullBulkString(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewNullBulkString()
+
+	err := WriteReply(&buf, result)
+
+	expect := "$-1\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
+
+func TestWriteReplyInteger(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewKindInteger(-2)
+
+	err := WriteReply(&buf, result)
+
+	expect := ":-2\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
+
+func TestWriteReplyError(t *testing.T) {
+	var buf bytes.Buffer
+	result := reply.NewError("unknown command")
+
+	err := WriteReply(&buf, result)
+
+	expect := "-ERR unknown command\r\n"
+	if got := buf.String(); got != expect || err != nil {
+		t.Errorf("got: %q, expect: %q", got, expect)
+	}
+}
+
+func TestWriteReplyErrorRejectsNewLine(t *testing.T) {
+	tests := []struct {
+		name  string
+		input string
+	}{
+		{name: "CR", input: "bad\rmessage"},
+		{name: "LF", input: "bad\nmessage"},
+		{name: "CRLF", input: "bad\r\nmessage"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			result := reply.NewError(tt.input)
+			err := WriteReply(&buf, result)
+			if err == nil {
+				t.Errorf("need err ,but nothing")
+			}
+			if got := buf.String(); len(got) != 0 {
+				t.Errorf("got: %q, expect: nothing", got)
+			}
+		})
 	}
 }
